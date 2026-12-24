@@ -1,0 +1,33 @@
+.panel, .outline-action, .file-select, .document, .text-output {
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+  border-radius: var(--radius-control);
+}
+.panel { overflow: hidden; border-radius: var(--radius-panel); }
+.muted, .file-table th, .pane-heading { color: var(--on-surface-variant); }
+.outline-action, .file-select {
+  color: var(--on-surface);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.outline-action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.file-select { min-width: 0; width: min(370px, 60vw); font-size: 14px; }
+.outline-action:hover, .file-table tbody tr:hover { background: var(--surface-container-low); }
+button:disabled { opacity: .55; cursor: default; }
+.file-table { width: 100%; min-width: 740px; text-align: left; font-size: 13px; }
+.file-table th { background: var(--surface-container-low); font-size: 12px; font-weight: 500; }
+.file-table td, .file-table th { padding: 14px 20px; border-bottom: 1px solid var(--outline-variant); }
+.file-table td:first-child { width: 36%; }
+.file-table td:nth-child(2) { width: 25%; }
+.file-table tbody tr { cursor: pointer; }
+.viewer-grid { display: grid; border-top: 1px solid var(--outline-variant); gap: 1px; background: var(--outline-variant); }
+.viewer-pane { display: flex; flex-direction: column; gap: 16px; padding: 24px; min-width: 0; height: max(460px, calc(100vh - 280px)); }
+.viewer-pane:last-child { background: var(--surface-container-lowest); }
+.pane-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 500; }
+.document, .text-output { width: 100%; flex: 1; min-height: 0; }
+.document { color-scheme: light; background: var(--document-paper); }
+.text-output { padding: 24px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font: 12px/1.65 var(--font-mono); background: var(--surface-container-low); }
+@media (min-width: 900px) { .viewer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .viewer-pane, .text-output { padding: 14px; } }

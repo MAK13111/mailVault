@@ -1,0 +1,121 @@
+# Auto Mail Reader server
+
+M1 sets up the local Express listener and MongoDB collections. M2 adds GET /api/status.
+
+## Local setup
+
+1. Use Node.js 26 LTS. Run all commands from the server directory.
+2. Run `npm ci`. Until ImapFlow is in the lockfile, run `npm run setup:mail` once with npm registry access. This adds the pinned dependency to package.json and package-lock.json. Retain both changes for CI. If .env is absent, copy .env.example to .env. Keep existing secrets private.
+3. Set MONGODB_URI to an Atlas URI with a database name. Allow the computer's IP and grant the application user permission to read, write and create indexes in this database. TLS is enabled.
+4. Set IMAP_HOST=imap.hostinger.com, IMAP_PORT=993, MAIL_USER and MAIL_PASSWORD locally. Use the full Hostinger mailbox address and its mailbox password. The status endpoint checks the configured IMAP login over TLS.
+5. Run `npm start`. The server waits for MongoDB and indexes before listening on 127.0.0.1. PORT defaults to 5000. FRONTEND_ORIGIN must match the browser origin exactly.
+
+Storage paths resolve relative to server/. OCR_ENABLED and SYNC_SENT_ENABLED default to true.
+
+## Pull request checks
+
+Run `npm ci`, `npm run lint`, `npm run test:unit`, `npm run test:integration` and `npm audit`. Fail the job on any nonzero exit. Run `npm test` for both test suites together.
+
+Tests require no .env or production credentials. Integration tests start a disposable MongoDB process on loopback. Allow the initial MongoDB binary download or set MONGOMS_SYSTEM_BINARY to an installed mongod executable. CI should cache the binary between runs. No Docker service is required.
+
+## Check connection status
+
+Request GET http://127.0.0.1:5000/api/status after startup. The server first checks reachability of the configured IMAP host and port, then pings MongoDB, then uses ImapFlow verifyOnly over TLS. It never selects a folder or saves login attempts. A blocked IMAP port also counts as offline.
+
+Success returns HTTP 200 with {"connectionStatus":"connected"}. Errors use the TRD error envelope with OFFLINE or DB_UNAVAILABLE (503), WRONG_CREDENTIALS (401), CONNECTION_LIMIT (429) or INTERNAL (500). A missing ImapFlow installation produces INTERNAL at the login step.
+
+Automated tests simulate IMAP server. After setup, check the endpoint with a real test mailbox. Keep credentials in .env only.
+
+## M3 mail sync
+
+Run npm run setup:mail with registry access to add ImapFlow, html-to-text and file-type. Retain the resulting package.json and package-lock.json changes. The simulated client tests run without these packages.
+
+- POST /api/sync accepts {"from":"2026-12-21","to":"2026-12-23"} or {"from":null,"to":null} for All. Both dates are inclusive in Asia/Kolkata. Today uses the same date twice. This week starts on Monday.
+- HTTP 202 returns a runId. Save it to resume a paused run later. A concurrent start returns HTTP 409.
+- GET /api/sync/current returns the active or latest run and counts. Before the first run it returns idle with zero counts. Totals grow as each folder is searched. Processed includes already completed messages and failed attempts.
+- POST /api/sync/:runId/resume restarts paused jobs using their saved date range. A newer run does not invalidate older paused IDs.
+
+Inbox runs first. The server looks for a selectable folder with the server-reported `\Sent` flag. If it pauses with a list of folders, add the exact path to `server/.env`, restart, then resume the same run. Set IMAP_SENT_FOLDER to the exact listed path if the server has no such flag. Set SYNC_SENT_ENABLED=false to skip Sent. Connection-limit errors pause an active run. After a disconnect the server retries after 2, 8 and 30 seconds. On startup interrupted jobs become paused. Saved messages remain available even if later removed from the mailbox.
+
+Messages remain pending until required attachments are stored. Rejections are final and do not fail the message.
+
+## M4 attachment storage
+
+All PDF, DOC and DOCX attachments are eligible. Other formats are ignored. Each unseen part streams through Storage/.tmp/ and is limited to 25 MiB (26,214,400 decoded bytes). Temporary copies let the server compare SHA-256 values across messages. The server cleans its abandoned .part files at startup.
+
+The permanent path is Storage/file_<sha256>/file.<ext>. The adjacent metadata.json records fileId, the first message ID as mailId, and sha256. Original names stay in MongoDB and never form filesystem paths. Keep Storage on a private, writable local disk and back it up together with MongoDB.
+
+Signature checks look for a PDF header, an OLE WordDocument stream or the Word entries inside a DOCX archive. The setup:mail command adds file-type for an additional format check. Signature checks do not guarantee that a document is readable. Extraction belongs to M5.
+
+A rejected part has a downloadError. A failed transfer leaves its email eligible for the next matching sync. If a stored file is deleted, the next matching sync repairs it using the saved part ID. For DISK_FULL, free space and resume the paused run.
+
+## M5 text extraction and OCR
+
+Run npm run setup:extract once with npm registry access, then retain the package.json and package-lock.json changes. Restart the backend after installation. The setup command adds pdf-parse, mammoth, word-extractor, Tesseract.js and local English language data. One local child process per file isolates native reader failures from the API. PDF text extraction and page rendering use the same PDF.js version. OCR runs locally.
+
+Run npm run test:readers after setup and include it in CI alongside npm test. This separate suite requires the real libraries and checks the DOCX and two-page mixed PDF fixtures in tests/fixtures. The regular suite uses simulated readers to exercise queue and page behavior with no network dependency.
+
+One worker processes one unique stored file at a time. Sync can continue during extraction. Startup and database reconnection restore pending downloads that have finished saving and retry files whose reader was unavailable. Failed documents retain a reason. New attachments sharing a file ID reuse its result.
+
+PDF pages with fewer than 100 trimmed characters use English OCR when enabled. Other pages retain their original text. Page order is preserved. Any OCR page sets the method to ocr, and confidence is the average of available OCR page scores. lowConfidence is true only below 50 percent. With OCR_ENABLED=false the reader keeps any native text and reports a failure for image-only PDFs.
+
+## M6 saved mail and file API
+
+All routes use the /api prefix. Lists return page, total and items, with the most recent received date first and 25 rows per page. Page numbers start at 1. Saved data and paused runs are scoped to IMAP_HOST, IMAP_PORT and MAIL_USER. Legacy accounts and their files are preserved. The active configuration opens only its own archive and paused runs. Reading saved data does not connect to IMAP server.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /emails?page=1&from=2026-12-01&to=2026-12-23 | Mail summaries. Omit both dates for all saved mail. |
+| GET | /emails/:id | Plain bodyText, envelope fields, inReplyTo, message ID references and attachment records. Render bodyText as text. |
+| GET | /attachments?page=1 | Attachment names, sender, date, download and extraction states and errors. |
+| GET | /attachments/:id | Attachment details, text, method, confidence and lowConfidence. |
+| GET | /files/:fileId | Stored bytes for a completed download. Legacy DOC is offered as a download. |
+| POST | /attachments/:id/retry | Retry a failed download or enqueue a failed extraction. No request body required. |
+
+Use an email or attachment id from the corresponding list. For file retrieval use fileId instead. A successful retry returns HTTP 202. Poll the attachment detail route for its final state. Retry only accepts failed items. A rejected file is final. Downloads verify the read-only folder and UID validity. If the IMAP server changed the folder identifiers, sync the original date range before retrying. Extraction retries reuse the local file and update all references to the same content.
+
+Errors have the form {"error":{"code":"NOT_FOUND","message":"Record or file not found"}}. Codes are INVALID_INPUT (400), WRONG_CREDENTIALS (401), NOT_FOUND (404), SYNC_RUNNING (409), CONNECTION_LIMIT (429), OFFLINE or DB_UNAVAILABLE (503), and INTERNAL (500).
+
+## Remove saved app data
+
+Stop the backend and back up any data you want to keep. Run npm run cleanup from server/ in an interactive terminal. Check the displayed MongoDB database, storage root, record count and file count. Press Enter to cancel. Typing the exact confirmation phrase deletes records for all accounts in the five application collections in the configured database, including Atlas if configured. It removes recognized stored documents, metadata and temporary downloads under STORAGE_PATH. It preserves unrelated files, .env, collection indexes and the IMAP server mailbox.
+
+This operation is irreversible and spans disk and MongoDB. If interrupted, resolve the underlying problem and rerun the command to remove remaining app data. No HTTP deletion route is exposed.
+
+## M7 acceptance and performance
+
+Run npm run test:acceptance for API scenarios with simulated mail and local MongoDB. This includes the 40-of-100 disconnect test. Without installed readers the default run explicitly skips AC5. npm run test:acceptance:real makes the mixed PDF pass through the real worker and the attachment API. It checks for the scanned phrase and records elapsed time including worker startup and one OCR page. npm run test:imap uses an isolated loopback IMAP server with synthetic flags and no credentials. npm run test:readers tests the native document libraries directly.
+
+The performance run imports 100 attachment-free messages after Today, then checks 20 requests per list with 126 messages, 26 attachment references and 25 rows per response. The limits are 60 messages per minute, every sampled list under 500 ms and one scanned page under 15 seconds. These measurements include local API work. IMAP server and Atlas latency must be measured separately on the deployment computer.
+
+For the live check use a dedicated IMAP server test mailbox and a separate database and storage path. Choose a quiet date containing a read and an unread message and a supported document visible on the first attachment page. Close other clients during the check. With the configured server running, run npm run smoke:local -- YYYY-MM-DD --test-mailbox in another terminal, replacing the date. This checks status, snapshots flags, starts a read-only sync, compares flags and verifies saved lists, attachment details and raw file length. It writes to the configured app database and storage. Never provide real credentials to CI.
+
+## M8 GitHub Actions and manual release
+
+The Mail reader workflow checks pull requests, main/master pushes, v-prefixed tags and manual runs. It uses no application secrets. The runner installs locked packages, resolves any deferred mail and reader packages with the pinned setup commands and repeats npm ci. Keep the completed lockfile and package.json together in source control after the first network-enabled setup. Until then, transitive versions may vary between runs. Each release includes the exact lockfile from its own verified job.
+
+Require the Backend verification check in the default branch ruleset. Verify the rule using a disposable PR with a deliberately failing assertion, then remove that assertion and rerun the same PR. Record both run links in prograss.md. An Actions workflow alone cannot enforce branch protection. The frontend build runs once client/index.html or its package lock exists. No frontend build is claimed for the current scaffold.
+
+### Deploy on the local computer
+
+1. Choose a reviewed passing commit. Run a v-prefixed tag build on that commit. Verify the workflow status and commit SHA and download the mail-reader artifact with that SHA. PR builds do not upload a release.
+2. Stop the old server and all writers. Record the previous release SHA and keep its directory. Create an Atlas snapshot or approved database backup and record its database and timestamp. If backup is unavailable, postpone production deployment. Copy the entire Storage directory, including metadata, into a private backup outside the repository. Compare file counts and hashes with the source before continuing. Keep database and storage backups paired.
+3. Extract the artifact to a new directory. Review release.json and compare the revision with the successful tag run. Install Node 26 and run npm ci --omit=dev there. This artifact contains the resolved production lockfile. Do not run the development setup commands inside a release.
+4. Configure a private .env in the new directory. Set STORAGE_PATH to the existing absolute storage directory so upgrades preserve downloads. Run npm run preflight to check package hashes, settings, storage access and required modules without logging secrets. It does not authenticate to the mailbox or Atlas.
+5. Run npm start. First verify the test-mailbox smoke check above using isolated settings. Stop the server, switch to the intended local settings, repeat preflight, restart and check GET /api/status, GET /api/emails and GET /api/attachments. Record the release SHA, smoke result and backup locations privately.
+
+### Roll back
+
+Stop the new server. Return to the previous verified release and its locked dependencies. Keep the current Storage directory and database if compatible. If data is damaged or a schema change requires recovery, preserve the failed state separately, restore the paired snapshot to a fresh database and the matching Storage backup to a new directory, then point the previous release at those paths. Verify settings, start the server and compare message counts and selected file hashes before resuming sync. Do not run cleanup during rollback.
+
+npm run test:rollback rehearses a data restore using a stopped disposable MongoDB process and temporary storage. It changes a record, removes a synthetic PDF, restores both to separate paths and checks the API. It does not exercise an Atlas backup or a historical release binary. Never copy a live database directory.
+
+## F0 MailVault API checks
+
+Run `npm run test:ui-api` from server/ for the isolated integration checks. They start a temporary MongoDB instance and use synthetic mail and temporary storage. No IMAP server credentials are needed. For a local server with a configured account, these read-only URLs let you inspect the responses.
+
+- GET /api/emails?folder=Inbox&q=report returns the filtered page, folderCounts, nullable wasUnread and fileCounts by extension. Add paired from and to dates for a smaller range.
+- GET /api/emails/:id returns the plain body, identity fields, processingStatus and attachments.
+- GET /api/attachments/:id includes storagePath relative to Storage, sha256 and the number of distinct referring emails.
+- GET /api/sync/paused lists all paused runs with combined folder progress.
+- GET /api/stats includes totals, seven Kolkata calendar days and needsAttention. Each actionable row supplies retry.path and retry.body for a POST. A mail failure retries its received day. A single download causing a mail failure appears once with its reason. Independent document retries use the attachment route. Rejected files are excluded.

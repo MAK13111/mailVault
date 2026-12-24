@@ -1,0 +1,177 @@
+const { Buffer } = require('node:buffer')
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const mongoose = require('mongoose')
+const { MongoMemoryServer } = require('mongodb-memory-server-core')
+const { once } = require('node:events')
+const { Readable } = require('node:stream')
+const { setTimeout: wait } = require('node:timers/promises')
+const { createApp } = require('../server')
+const { recoverRuns } = require('../controllers/sync')
+const { Email, SyncJob, MailAccount } = require('../models')
+
+test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeout: 120000 }, async t => {
+  const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
+  t.after(async () => { await mongoose.disconnect(); await db.stop() })
+  await mongoose.connect(db.getUri())
+  await Promise.all([Email.init(), SyncJob.init(), MailAccount.init()])
+  const config = { imapHost: 'imap.hostinger.com', imapPort: 993, mailUser: 'sync@example.org', syncSentEnabled: false }
+  const waits = []
+  const opened = []
+  const fetched = []
+  let offline = false
+  let interrupt = true
+  let validity = 1
+  let shift = 0
+  let count = 100
+  let auth = 'connected'
+  let bad = 0, quota = false
+  let sentPath = 'Localized Sent'
+  const services = {
+    isReachable: async () => true, databaseAvailable: async () => true,
+    verifyLogin: async () => auth, delay: async ms => waits.push(ms),
+    createClient() {
+      let sent = false
+      function online() {
+        if (offline) throw Object.assign(new Error('disconnected'), { code: 'ECONNRESET' })
+      }
+      function stamp(uid) {
+        return new Date(uid - shift > 90 ? '2026-12-23T05:00Z' : '2026-12-20T05:00Z')
+      }
+      return {
+        connect: online, close() {},
+        list: async () => [{ specialUse: '\\Sent', specialUseSource: 'extension', path: sentPath }],
+        async mailboxOpen(folder, options) {
+          assert.deepEqual(options, { readOnly: true })
+          opened.push(folder)
+          sent = folder !== 'INBOX'
+          return { uidValidity: validity, readOnly: true }
+        },
+        async search(query, options) {
+          assert.equal(options.uid, true)
+          if (quota && sent) throw Object.assign(new Error('quota'), { serverResponseCode: 'LIMIT' })
+          assert.ok(query.all || query.since)
+          return Array.from({ length: sent ? 1 : count }, (_, i) => i + 1 + shift)
+        },
+        async fetchAll(list) {
+          const ids = list.split(',').map(Number)
+          assert.ok(ids.length <= 50)
+          return ids.map(uid => ({ uid, internalDate: stamp(uid) }))
+        },
+        async fetchOne(uid, query, options) {
+          assert.equal(options.uid, true)
+          if (interrupt && uid === 41) offline = true
+          online()
+          fetched.push(uid)
+          const id = uid > 202 ? uid : uid - shift
+          assert.deepEqual(query.headers, ['references', 'list-unsubscribe', 'list-id', 'precedence', 'auto-submitted'])
+          return { headers: Buffer.from('References: <root@test>\r\n <parent@test>\r\n'), internalDate: stamp(uid), envelope: {
+            inReplyTo: '<parent@test>',
+            subject: 'mail ' + id, messageId: id === 1 ? '' : '<' + id + '>',
+            from: [{ address: 'sender@example.org' }]
+          }, bodyStructure: { type: 'text/plain', part: '1' } }
+        },
+        async download(uid, part, options) {
+          assert.equal(options.uid, true)
+          assert.equal(part, '1')
+          if (+uid === bad) throw new Error('bad mail')
+          return { content: Readable.from(['body ' + uid]) }
+        }
+      }
+    }
+  }
+  const server = createApp('http://localhost:5173', config, services).listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/sync'
+  async function request(path, body, expected) {
+    const res = await fetch(url + path, body ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    } : {})
+    const json = await res.json()
+    assert.equal(res.status, expected, JSON.stringify(json))
+    return json
+  }
+  async function finish() {
+    for (let i = 0; i < 500; i++) {
+      const result = await request('/current', null, 200)
+      if (result.status !== 'running') return result
+      await wait(30)
+    }
+    assert.fail('sync timeout')
+  }
+  const all = { from: null, to: null }
+  const today = { from: '2026-12-23', to: '2026-12-23' }
+  assert.equal((await finish()).status, 'idle')
+  await request('', {}, 400)
+  auth = 'WRONG_CREDENTIALS'
+  await request('', all, 401)
+  assert.equal(await MailAccount.countDocuments(), 0)
+  auth = 'connected'
+  const run = await request('', all, 202)
+  const conflict = await request('', all, 409)
+  assert.equal(conflict.error.code, 'SYNC_RUNNING')
+  assert.ok(conflict.error.message)
+  const paused = await finish()
+  assert.equal(paused.status, 'paused')
+  assert.equal(paused.processed, 40)
+  assert.deepEqual(waits, [2000, 8000, 30000])
+  assert.equal(await Email.countDocuments(), 40)
+  offline = interrupt = false
+  await request('', today, 202)
+  assert.equal((await finish()).total, 10)
+  await request('/' + run.runId + '/resume', {}, 202)
+  const completed = await finish()
+  assert.equal(completed.status, 'completed')
+  assert.equal(completed.processed, 100)
+  assert.equal(await Email.countDocuments({ processingStatus: 'done' }), 100)
+  assert.equal(new Set(fetched).size, 100)
+  assert.equal(fetched.length, 100)
+  await request('', all, 202)
+  assert.equal((await finish()).processed, 100)
+  assert.equal(fetched.length, 100)
+  const saved = await Email.findOne({ uid: 1 })
+  assert.equal(saved.inReplyTo, '<parent@test>')
+  assert.deepEqual([...saved.references], ['<root@test>', '<parent@test>'])
+  assert.ok(opened.every(folder => folder === 'INBOX'))
+  validity++
+  shift = 200
+  count = 2
+  config.syncSentEnabled = true
+  await request('', all, 202)
+  assert.equal((await finish()).total, 3)
+  assert.deepEqual(opened.slice(-2), ['INBOX', 'Localized Sent'])
+  assert.equal(await Email.countDocuments(), 101)
+  assert.equal(await Email.countDocuments({ uidValidity: '2' }), 3)
+  assert.equal(await Email.countDocuments({ direction: 'sent' }), 1)
+  count = 4
+  bad = 203
+  await request('', all, 202)
+  assert.equal((await finish()).failed, 1)
+  assert.equal((await Email.findOne({ uid: 204 })).bodyText, 'body 204')
+  bad = 0
+  await request('', all, 202)
+  assert.equal((await finish()).failed, 0)
+  assert.equal(await Email.countDocuments({ processingStatus: 'failed' }), 0)
+  quota = true
+  const limitRun = await request('', all, 202)
+  const limited = await finish()
+  assert.equal(limited.status, 'paused')
+  assert.equal(limited.errorMessage, 'CONNECTION_LIMIT')
+  const before = waits.length
+  await request('/' + limitRun.runId + '/resume', {}, 202)
+  assert.equal((await finish()).status, 'paused')
+  assert.equal(waits.length, before)
+  config.imapHost = 'other.example.invalid'
+  await request('/' + limitRun.runId + '/resume', {}, 404)
+  config.imapHost = 'imap.hostinger.com'
+  quota = false
+  sentPath = 'Changed while paused'
+  await request('/' + limitRun.runId + '/resume', {}, 202)
+  assert.equal((await finish()).status, 'completed')
+  assert.equal(opened.at(-1), 'Localized Sent')
+  assert.equal((await SyncJob.findOne({ runId: limitRun.runId, folder: 'Sent' })).folderPath, 'Localized Sent')
+  await SyncJob.updateMany({ runId: run.runId }, { status: 'running' })
+  await recoverRuns()
+  assert.equal((await SyncJob.findOne({ runId: run.runId })).status, 'paused')
+})

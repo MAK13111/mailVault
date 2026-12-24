@@ -1,0 +1,142 @@
+const { Buffer } = require('node:buffer')
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
+const { readConfig } = require('../config/env')
+const { createClient, resolveSentFolder, openFolder, fields } = require('../utils/mail')
+const { loginError } = require('../utils/imap')
+const { mailboxFilter } = require('../controllers/library')
+
+test('configured mailbox uses implicit TLS and an unchanged password', () => {
+  const env = {
+    MAIL_USER: ' Test@Example.org ', MAIL_PASSWORD: ' pass phrase ', IMAP_HOST: 'IMAP.Hostinger.com',
+    MONGODB_URI: 'mongodb://localhost/test', IMAP_SENT_FOLDER: 'Sent mail',
+  }
+  const config = readConfig(env)
+  assert.deepEqual(mailboxFilter(config), { email: 'test@example.org', imapHost: 'imap.hostinger.com', imapPort: 993 })
+  assert.equal(config.imapSentFolder, 'Sent mail')
+  assert.throws(() => readConfig({ ...env, IMAP_PORT: '65536' }), /IMAP_PORT/)
+  assert.throws(() => readConfig({ ...env, MAIL_PASSWORD: '' }), /MAIL_PASSWORD/)
+  class Client extends EventEmitter {
+    constructor(options) {
+      super()
+      assert.equal(options.host, 'imap.hostinger.com')
+      assert.equal(options.port, 993)
+      assert.equal(options.secure, true)
+      assert.equal(options.tls.rejectUnauthorized, true)
+      assert.equal(options.auth.pass, ' pass phrase ')
+    }
+    close() {}
+  }
+  assert.ok(createClient(config, Client) instanceof Client)
+})
+
+test('Sent flag wins, with a validated configured fallback', async () => {
+  const client = {
+    list: async () => [
+      { path: 'Sent mail' },
+      { path: 'Envoyes', flags: new Set(['\\Sent']) },
+      { path: 'Group', flags: new Set(['\\Noselect']), specialUse: '\\Sent' },
+    ],
+    mailboxOpen: async (path, options) => {
+      assert.equal(path, 'Sent mail')
+      assert.deepEqual(options, { readOnly: true })
+      return { uidValidity: 123n, readOnly: true }
+    },
+  }
+  assert.equal(await resolveSentFolder(client, 'Sent mail'), 'Envoyes')
+  client.list = async () => [{ path: 'INBOX' },
+    { path: 'Guess', specialUse: '\\Sent', specialUseSource: 'name' }, { path: 'Sent mail' }]
+  assert.equal(await resolveSentFolder(client, 'Sent mail'), 'Sent mail')
+  assert.equal(await openFolder(client, 'Sent mail'), '123')
+  await assert.rejects(resolveSentFolder(client, 'Missing'), /Available folders: INBOX, Guess, Sent mail/)
+})
+
+test('threading fields retain ordered references from folded headers', () => {
+  const mail = fields({
+    envelope: { inReplyTo: '<parent@test>' },
+    headers: Buffer.from('rEfErEnCeS: <root@test>\r\n\t<parent@test> <root@test>\r\nX-Other: <other@test>\r\n'),
+  })
+  assert.deepEqual(mail.references, ['<root@test>', '<parent@test>'])
+  assert.equal(mail.inReplyTo, '<parent@test>')
+  assert.deepEqual(fields({}).references, [])
+})
+
+test('connection limit is distinguished from generic failures', () => {
+  assert.equal(loginError({ serverResponseCode: 'LIMIT' }), 'CONNECTION_LIMIT')
+  assert.equal(loginError(new Error('Maximum number of connections reached')), 'CONNECTION_LIMIT')
+  assert.equal(loginError({ serverResponseCode: 'OVERQUOTA' }), 'INTERNAL')
+  assert.equal(loginError({ authenticationFailed: true }), 'WRONG_CREDENTIALS')
+})
+
+test('connection limits pause an active run and resume uses its saved folder', { timeout: 8000 }, async t => {
+  const { MailAccount, SyncJob } = require('../models')
+  const { syncController } = require('../controllers/sync')
+  const { setImmediate: tick } = require('node:timers/promises')
+  const jobs = []
+  const account = { id: 'test-account' }
+  const config = { mailUser: 'test@example.org', imapHost: 'imap.hostinger.com', imapPort: 993, syncSentEnabled: true }
+  const filter = mailboxFilter(config)
+  let limited = true
+  let listCalls = 0
+  const opened = []
+  const match = (job, query) => Object.entries(query).every(([key, value]) => job[key] === value)
+
+  t.mock.method(MailAccount, 'findOne', async query => query.imapHost === filter.imapHost ? account : null)
+  t.mock.method(MailAccount, 'findOneAndUpdate', async query => {
+    assert.deepEqual(query, filter)
+    return account
+  })
+  t.mock.method(SyncJob, 'insertMany', async rows => {
+    for (const row of rows) jobs.push({
+      ...row, _id: 'job-' + jobs.length, status: 'running',
+      totalFound: 0, processedCount: 0, failedCount: 0, async save() {},
+    })
+  })
+  t.mock.method(SyncJob, 'findOne', query => ({ sort: async () => jobs.find(job => match(job, query)) }))
+  t.mock.method(SyncJob, 'find', query => ({
+    sort: async () => jobs.filter(job => match(job, query)),
+    lean: async () => jobs.filter(job => match(job, query)),
+  }))
+  t.mock.method(SyncJob, 'updateMany', async (query, changes) => {
+    const rows = jobs.filter(job => match(job, query))
+    rows.forEach(job => Object.assign(job, changes))
+    return { matchedCount: rows.length }
+  })
+  t.mock.method(SyncJob, 'updateOne', async (query, changes) => Object.assign(jobs.find(job => match(job, query)), changes))
+
+  const controller = syncController(config, {
+    isReachable: async () => true, databaseAvailable: async () => true, verifyLogin: async () => 'connected',
+    createClient: () => ({
+      async connect() {}, close() {},
+      list: async () => {
+        listCalls++
+        return [{ path: 'Stored Sent', flags: new Set(['\\Sent']) }]
+      },
+      async mailboxOpen(path, options) {
+        assert.deepEqual(options, { readOnly: true })
+        opened.push(path)
+        if (limited && path !== 'INBOX') throw new Error('Too many connections')
+        return { readOnly: true, uidValidity: 1n }
+      },
+      search: async () => [],
+    }),
+  })
+  const run = await controller.start({ dateFrom: null, dateTo: null })
+  await tick()
+  assert.equal((await controller.current()).status, 'paused')
+  assert.equal((await controller.current()).errorMessage, 'CONNECTION_LIMIT')
+  assert.equal(jobs[1].folderPath, 'Stored Sent')
+  assert.equal((await controller.start(null, run.runId)).status, 'running')
+  await tick()
+  assert.equal((await controller.current()).status, 'paused')
+  config.imapHost = 'other.example.org'
+  assert.deepEqual(await controller.start(null, run.runId), { error: 'NOT_FOUND' })
+  limited = false
+  config.imapHost = filter.imapHost
+  assert.equal((await controller.start(null, run.runId)).status, 'running')
+  await tick()
+  assert.equal((await controller.current()).status, 'completed')
+  assert.equal(listCalls, 1)
+  assert.deepEqual(opened, ['INBOX', 'Stored Sent', 'Stored Sent', 'Stored Sent'])
+})

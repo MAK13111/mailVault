@@ -1,0 +1,32 @@
+.chart-key { display: flex; gap: 16px; }
+.chart-key, .activity { color: var(--on-surface-variant); font-size: 12px; }
+.chart-key span { display: inline-flex; align-items: center; gap: 4px; }
+.chart-key span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--primary); }
+.chart-key span + span::before, .chart-day i + i { background: var(--secondary); }
+.activity {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  position: relative;
+  max-width: 490px;
+  height: 145px;
+  margin: 34px auto 46px;
+  translate: 18px;
+  width: calc(100% - 60px);
+}
+.chart-line { position: absolute; width: 100%; border-top: 1px dashed var(--outline-variant); }
+.chart-line:first-child { border-top-style: solid; }
+.chart-line span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-family: var(--font-mono); }
+.chart-day { display: flex; align-items: end; justify-content: center; gap: 6%; z-index: 1; }
+.chart-day i { width: 25%; max-width: 18px; background: var(--primary); border-radius: 3px; }
+.chart-day time { position: absolute; top: calc(100% + 5px); width: 14.285%; text-align: center; line-height: 15px; }
+.day-values { display: none; position: absolute; bottom: 100%; left: 0; right: 0; background: var(--surface-container-lowest); text-align: center; font-weight: 500; }
+.chart-day:is(:hover,:focus) .day-values { display: block; }
+.failure-scroll { overflow-x: auto; }
+.failure-table { text-align: left; width: 100%; min-width: 800px; font-size: 13px; }
+.failure-table th { background: var(--surface-container-low); color: var(--on-surface-variant); font-weight: 500; font-size: 12px; }
+.failure-table td, .failure-table th { padding: 8px 16px; overflow-wrap: anywhere; }
+.failure-table td { border-top: 1px solid var(--outline-variant); }
+.failure-table td:first-child { font-size: 14px; width: 24%; }
+.failure-table td:nth-child(2) { width: 25%; }
+.failure-table td:nth-child(3) { width: 27%; }
+.failure-table :is(td,th):last-child { text-align: right; }

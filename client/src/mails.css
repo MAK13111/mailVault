@@ -1,0 +1,24 @@
+.segments, .mail-input, .mail-identity {
+  background: var(--surface-container-low);
+  border-radius: var(--radius-control);
+}
+.segments { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; }
+.segments button { padding: 2px 8px; color: var(--on-surface-variant); font-size: 12px; font-weight: 500; border-radius: var(--radius-control); }
+.segments button[aria-pressed=true], .segments button:hover { color: var(--on-surface); background: var(--surface-container-lowest); }
+.mail-input { border: 1px solid var(--outline-variant); padding-block: 5px; padding-right: 10px; }
+.mail-input[type=date] { padding-left: 10px; }
+.mail-grid { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.mail-table { text-align: left; width: 100%; min-width: 680px; font-size: 13px; }
+.mail-table th { background: var(--surface-container-low); color: var(--on-surface-variant); font-weight: 500; font-size: 12px; }
+.mail-table td, .mail-table th { padding: 8px 16px; }
+.mail-table td { border-top: 1px solid var(--outline-variant); }
+.mail-table td:first-child { width: 42%; }
+.mail-table tbody tr { cursor: pointer; }
+.mail-table tbody tr:hover { background: var(--surface-container-low); }
+.mail-table tbody tr[data-selected=true] { background: color-mix(in srgb, var(--primary-container) 30%, var(--surface-container-lowest)); }
+.mail-identity { padding: 10px; font-size: 12px; }
+.mail-identity dt { color: var(--on-surface-variant); font-weight: 500; }
+.mail-identity dd { font-family: var(--font-mono); }
+.mail-identity dd + dt { margin-top: 8px; }
+.mail-file { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: var(--radius-control); color: var(--on-primary); background: var(--primary); }
+@media (min-width: 960px) { .mail-grid { grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); } }

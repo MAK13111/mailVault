@@ -1,0 +1,128 @@
+@import "tailwindcss" source(none);
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-display: "Newsreader Variable", Newsreader, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: ease-out;
+}
+
+:root {
+  --document-paper: #FFFFFF;
+  color-scheme: light;
+  --primary: #95002A;
+  --on-primary: #FFFFFF;
+  --primary-container: #FFE4E8;
+  --on-primary-container: #67001B;
+  --secondary: #006781;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0F2FE;
+  --on-secondary-container: #003544;
+  --success: #15803D;
+  --on-success: #FFFFFF;
+  --success-container: #DCFCE7;
+  --on-success-container: #14532D;
+  --warning: #B45309;
+  --on-warning: #FFFFFF;
+  --warning-container: #FEF3C7;
+  --on-warning-container: #78350F;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FEE2E2;
+  --on-error-container: #7F1D1D;
+  --background: #F9FAFB;
+  --on-background: #111827;
+  --surface: #F9FAFB;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F3F4F6;
+  --surface-container: #E5E7EB;
+  --surface-container-high: #D1D5DB;
+  --on-surface: #111827;
+  --on-surface-variant: #4B5563;
+  --outline: #6B7280;
+  --outline-variant: #E5E7EB;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --primary: #FB7185;
+  --on-primary: #4C0519;
+  --primary-container: #881337;
+  --on-primary-container: #FFE4E6;
+  --secondary: #38BDF8;
+  --on-secondary: #082F49;
+  --secondary-container: #0C4A6E;
+  --on-secondary-container: #E0F2FE;
+  --success: #4ADE80;
+  --on-success: #052E16;
+  --success-container: #14532D;
+  --on-success-container: #DCFCE7;
+  --warning: #FBBF24;
+  --on-warning: #451A03;
+  --warning-container: #78350F;
+  --on-warning-container: #FEF3C7;
+  --error: #F87171;
+  --on-error: #450A0A;
+  --error-container: #7F1D1D;
+  --on-error-container: #FEE2E2;
+  --background: #121316;
+  --on-background: #F3F4F6;
+  --surface: #121316;
+  --surface-container-lowest: #181A1F;
+  --surface-container-low: #1E2026;
+  --surface-container: #262930;
+  --surface-container-high: #32363F;
+  --on-surface: #F3F4F6;
+  --on-surface-variant: #9CA3AF;
+  --outline: #6B7280;
+  --outline-variant: #2E323B;
+}
+
+@layer base {
+  body {
+    color: var(--on-background);
+    background: var(--background);
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    transition: color 120ms ease-out, background-color 120ms ease-out;
+  }
+  :focus-visible { outline: 2px solid var(--secondary); outline-offset: 3px; }
+  :where([tabindex="0"], input, select, a, button) { scroll-margin-top: 9rem; }
+  button { cursor: pointer; }
+  h1 { @apply font-display text-[28px] leading-[34px] font-semibold tracking-[-0.25px] md:text-[36px] md:leading-[42px] md:tracking-[-0.5px]; }
+}
+
+@layer components {
+  .workspace { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6; }
+  .nav-item {
+    @apply rounded-control px-2 py-2 font-medium transition-colors sm:px-4;
+    color: var(--on-surface-variant);
+  }
+  .nav-item:hover, .theme-toggle:hover { background: var(--surface-container-low); }
+  .nav-item[aria-current] { color: var(--on-primary-container); background: var(--primary-container); }
+  .pill { @apply inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium tracking-[0.2px]; }
+  .read-only { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .online { background: var(--success-container); color: var(--on-success-container); }
+  .offline { background: var(--warning-container); color: var(--on-warning-container); }
+  .error { background: var(--error-container); color: var(--on-error-container); }
+  .checking { background: var(--surface-container-low); color: var(--on-surface-variant); }
+  .theme-toggle {
+    @apply inline-flex items-center gap-1 rounded-control border p-2 text-xs font-medium tracking-[0.2px] transition-colors;
+    border-color: var(--outline-variant);
+  }
+  .primary-action {
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 font-medium transition-colors;
+    color: var(--on-primary);
+    background: var(--primary);
+  }
+  .primary-action:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-surface)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}

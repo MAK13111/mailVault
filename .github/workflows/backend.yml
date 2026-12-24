@@ -1,0 +1,78 @@
+name: Mail reader
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Backend verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    env:
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.mongo-test
+      REAL_READERS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: .mongo-test
+          key: mongo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/package-lock.json') }}
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+      - name: Resolve deferred dependencies until committed in the lockfile
+        run: |
+          if ! node -e "require.resolve('imapflow') && require.resolve('html-to-text') && require.resolve('file-type')" 2>/dev/null; then
+            npm run setup:mail
+          fi
+          if ! node -e "for (const name of ['pdf-parse','word-extractor','mammoth','tesseract.js','@tesseract.js-data/eng']) require.resolve(name)" 2>/dev/null; then
+            npm run setup:extract
+          fi
+          npm ci --no-audit
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run test:acceptance:real
+      - run: npm run test:imap
+      - run: npm run test:readers
+      - run: npm run test:rollback
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=low
+      - name: Test and build frontend
+        if: ${{ hashFiles('client/index.html', 'client/package-lock.json') != '' }}
+        working-directory: client
+        run: |
+          npm ci
+          npm run setup:preview
+          npm run lint
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - name: Check release contents
+        run: npm run release
+      - name: Upload tested server for manual local release
+        if: ${{ success() && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mail-reader-${{ github.sha }}
+          path: server/dist/${{ github.sha }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

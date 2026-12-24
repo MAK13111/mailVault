@@ -1,0 +1,49 @@
+{
+  "name": "auto-mail-reader-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only mail reading backend (Express + MongoDB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:unit": "node --test tests/unit.test.js tests/indexes.test.js tests/status.test.js tests/imap-provider.test.js tests/dates.test.js tests/storage.test.js tests/extract.test.js",
+    "test:integration": "node --test --test-concurrency=1 tests/integration.test.js tests/sync.test.js tests/attachments.test.js tests/queue.test.js tests/api.test.js tests/ui-api.test.js",
+    "lint": "eslint .",
+    "setup:mail": "npm install --save-exact imapflow@2.15.1 html-to-text@9.0.5 file-type@22.4.0",
+    "setup:extract": "npm install --save-exact pdf-parse@2.4.5 mammoth@1.13.1 word-extractor@1.0.4 tesseract.js@7.0.0 @tesseract.js-data/eng@1.0.0",
+    "test:readers": "node --test tests/readers.smoke.js",
+    "backfill:headers": "node backfill-headers.js",
+    "cleanup": "node cleanup.js",
+    "test:acceptance": "node --test --test-concurrency=1 tests/acceptance.test.js tests/sync.test.js",
+    "test:acceptance:real": "node --test tests/acceptance.real.js",
+    "preflight": "node preflight.js",
+    "release": "node release.js",
+    "test:rollback": "node --test tests/rollback.test.js",
+    "test:imap": "node --test tests/imap.smoke.js",
+    "smoke:local": "node smoke.js",
+    "test:ui-api": "node --test tests/ui-api.test.js"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "cors": "2.8.6",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "file-type": "22.4.0",
+    "html-to-text": "9.0.5",
+    "imapflow": "2.15.1",
+    "mammoth": "1.13.1",
+    "mongoose": "9.13.6",
+    "pdf-parse": "2.4.5",
+    "tesseract.js": "7.0.0",
+    "word-extractor": "1.0.4",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "mongodb-memory-server-core": "12.1.0"
+  }
+}

@@ -1,0 +1,49 @@
+const mongoose = require('mongoose')
+const { errors } = require('../controllers/status')
+
+const messages = {
+  ...errors,
+  INVALID_INPUT: [400, 'Invalid request'],
+  NOT_FOUND: [404, 'Record or file not found'],
+  SYNC_RUNNING: [409, 'A sync is already running'],
+  INTERNAL: [500, 'Request failed']
+}
+
+function fail(code, message) {
+  return Object.assign(new Error(message || messages[code][1]), { apiCode: code })
+}
+
+function sendError(res, code, message) {
+  if (!Object.hasOwn(messages, code)) code = 'INTERNAL'
+  const [status, fallback] = messages[code]
+  return res.status(status).json({ error: { code, message: message || fallback } })
+}
+
+function handleError(error, req, res, next) {
+  if (res.headersSent) return next(error)
+  if (error.apiCode) return sendError(res, error.apiCode, error.message)
+  if (error instanceof URIError || error.status === 400 || error.status === 413 || error.status === 415) {
+    return sendError(res, 'INVALID_INPUT')
+  }
+  if (['ENOENT', 'ENOTDIR'].includes(error.code)) return sendError(res, 'NOT_FOUND')
+  if (error.name?.startsWith('Mongo') || mongoose.connection.readyState !== 1) {
+    return sendError(res, 'DB_UNAVAILABLE')
+  }
+  return sendError(res, 'INTERNAL')
+}
+
+function validId(req, res, next, id) {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return sendError(res, 'INVALID_INPUT', 'Invalid record ID')
+  next()
+}
+
+function pageOf(query, allowed = ['page']) {
+  const page = query.page ?? '1'
+  if (Object.keys(query).some(key => !allowed.includes(key)) ||
+      typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(Number(page) * 25)) {
+    throw fail('INVALID_INPUT', 'Invalid page or query parameters')
+  }
+  return Number(page)
+}
+
+module.exports = { fail, sendError, handleError, validId, pageOf }
