@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Startup, status, departments, and mailbox checks have passed. Mail browsing and header backfill are next.
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Mail browsing and header backfill have passed verification. Attachment browsing is next.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -121,13 +121,14 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Moved status routes, connection checks, and the network probe into `src/modules/status/`. Shared error text now lives in `src/constants/connection-errors.js`. The original status and error payloads passed characterization before the move. Afterward, lint and all 23 checks passed across status, startup, IMAP provider, sync, and attachment fixtures.
 - Moved department routes, controller, validation, seeding, and model into `src/modules/department/`. Three department checks passed before the move. Lint and nine checks passed afterward, covering department contracts, seeding, indexed models on disposable MongoDB, and release startup.
 - Moved the mailbox account schema, endpoint matching, TLS client, and folder selection into `src/modules/mailbox/`. Before the move, eight mailbox checks passed, including the new endpoint-scoping test. Afterward, lint and 27 checks passed, including database indexes, synthetic read-only IMAP, status, header backfill, and packaged startup.
+- Moved mail list and detail, Email model, message parsing, and header backfill into `src/modules/mail/`. Seven contract and backfill checks passed before the move. Afterward, lint and 17 checks passed, including literal search, account isolation, legacy fields, sync-driven dashboard counts, and released app imports.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
 - [x] Move status and its connectivity checks.
 - [x] Move departments, model, and seed logic.
 - [x] Move mailbox connection and account identity.
-- [ ] Move mail list, detail, parsing, and header backfill.
+- [x] Move mail list, detail, parsing, and header backfill.
 - [ ] Move attachment browsing and raw file serving.
 - [ ] Move storage, attachment downloads, and extraction queue/worker.
 - [ ] Move sync and paused-run behavior.

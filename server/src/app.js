@@ -7,6 +7,7 @@ const { syncController } = require('../controllers/sync')
 const statusRoutes = require('./modules/status/status.routes')
 const departmentRoutes = require('./modules/department/department.routes')
 const analysisRoutes = require('../routes/analysis')
+const mailRoutes = require('./modules/mail/mail.routes')
 
 function createApp(origin, config = {}, services) {
   const app = express()
@@ -22,6 +23,7 @@ function createApp(origin, config = {}, services) {
   app.use('/api', departmentRoutes)
   app.use('/api', analysisRoutes(config))
   app.use('/api/sync', syncRoutes(sync))
+  app.use('/api', mailRoutes(config))
   app.use('/api', libraryRoutes(config, services, sync))
   app.use('/api', (req, res) => sendError(res, 'NOT_FOUND'))
   app.use(handleError)

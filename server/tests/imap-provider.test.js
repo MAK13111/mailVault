@@ -3,7 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const { readConfig } = require('../config/env')
-const { fields } = require('../utils/mail')
+const { fields } = require('../src/modules/mail/mail-parser')
 const { createClient, resolveSentFolder, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
 const { accountId, mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
 
@@ -166,7 +166,7 @@ test('connection limits pause an active run and resume uses its saved folder', {
 
 test('HTML-only mail is converted to plain text by the installed parser', async () => {
   const { Readable } = require('node:stream')
-  const { readBody } = require('../utils/mail')
+  const { readBody } = require('../src/modules/mail/mail-parser')
   const client = {
     async download(uid, part, options) {
       assert.equal(uid, '12')

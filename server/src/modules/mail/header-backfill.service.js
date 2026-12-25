@@ -1,7 +1,7 @@
-const { Email } = require('../models')
-const { accountId } = require('../src/modules/mailbox/mailbox.service')
-const { createClient, openFolder } = require('../src/modules/mailbox/mailbox-imap')
-const { bulkHeaderNames, bulkHeaderFields } = require('./bulkHeaders')
+const Email = require('./email.model')
+const { accountId } = require('../mailbox/mailbox.service')
+const { createClient, openFolder } = require('../mailbox/mailbox-imap')
+const { bulkHeaderNames, bulkHeaderFields } = require('./bulk-headers')
 
 const batchSize = 50
 const query = { uid: true, headers: bulkHeaderNames }

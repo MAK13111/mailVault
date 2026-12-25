@@ -1,5 +1,6 @@
 const { text } = require('node:stream/consumers')
-const { documentInfo } = require('./storage')
+const { documentInfo } = require('../../../utils/storage')
+
 function parts(node) {
   if (!node) return []
   if (node.disposition === 'attachment' || documentInfo(node) || node.parameters?.name || node.dispositionParameters?.filename) {

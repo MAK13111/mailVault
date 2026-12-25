@@ -100,12 +100,19 @@ test('F0 MailVault UI API', { timeout: 120000 }, async t => {
     const row = list.items.find(mail => mail.id === first.id)
     assert.deepEqual(row.fileCounts, { pdf: 2, doc: 0, docx: 1 })
     assert.equal(row.wasUnread, null)
+    assert.equal(list.page, 1)
+    assert.equal(row.folderPath, 'INBOX')
+    assert.equal(Object.hasOwn(row, 'bodyText'), false)
     for (const term of ['test name', 'one@local', 'other+tag']) {
       assert.equal((await api('/api/emails?q=' + encodeURIComponent(term))).total, 1)
     }
     assert.equal((await api('/api/emails?q=.*')).total, 0)
     await api('/api/emails?folder=trash', 400)
     await api('/api/emails?q=a&q=b', 400)
+    assert.deepEqual(await api('/api/emails?from=' + today, 400), {
+      error: { code: 'INVALID_INPUT', message: 'Provide valid from and to dates' },
+    })
+    assert.equal((await api('/api/emails/' + external.id, 404)).error.code, 'NOT_FOUND')
     const detail = await api('/api/emails/' + first.id)
     assert.equal(detail.messageId, '<one@local>')
     assert.equal(detail.uidValidity, '7')
@@ -113,6 +120,9 @@ test('F0 MailVault UI API', { timeout: 120000 }, async t => {
     assert.equal(detail.processingStatus, 'done')
     assert.equal(detail.attachments.length, 3)
     assert.equal(detail.bodyText, 'plain')
+    assert.equal(detail.wasUnread, null)
+    assert.deepEqual(detail.references, [])
+    assert.equal(Object.hasOwn(detail, 'accountId'), false)
     const file = await api('/api/attachments/' + shared.id)
     assert.equal(file.mailCount, 2)
     assert.equal(file.storagePath, 'Storage/' + key('a') + '/file.pdf')

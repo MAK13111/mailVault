@@ -1,8 +1,8 @@
 const { Email, SyncJob, Attachment } = require('../models')
-const { bulkHeaderNames, bulkHeaderFields } = require('../utils/bulkHeaders')
+const { bulkHeaderNames, bulkHeaderFields } = require('../src/modules/mail/bulk-headers')
 const { searchRange, inRange } = require('../utils/dates')
 const { openFolder, resolveSentFolder } = require('../src/modules/mailbox/mailbox-imap')
-const { fields, parts, readBody } = require('../utils/mail')
+const { fields, parts, readBody } = require('../src/modules/mail/mail-parser')
 const { missingFiles, saveAttachments, repair, fatal } = require('./attachments')
 
 async function candidates(client, job, identity, root) {

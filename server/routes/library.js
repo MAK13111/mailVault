@@ -9,8 +9,6 @@ module.exports = function libraryRoutes(config, services, sync) {
   router.param('id', validId)
   router.get('/stats', async (req, res) => res.json(await dashboard.stats(config)))
   router.get('/sync/paused', async (req, res) => res.json(await dashboard.paused(config)))
-  router.get('/emails', async (req, res) => res.json(await library.emails(config, req.query)))
-  router.get('/emails/:id', async (req, res) => res.json(await library.email(config, req.params.id)))
   router.get('/attachments', async (req, res) => res.json(await library.attachments(config, req.query)))
   router.get('/attachments/:id', async (req, res) => res.json(await library.attachment(config, req.params.id)))
   router.get('/files/:fileId', (req, res) => library.rawFile(config, req.params.fileId, res))

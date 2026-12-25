@@ -5,7 +5,7 @@ const { Readable } = require('node:stream')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const os = require('node:os')
-const { parts } = require('../utils/mail')
+const { parts } = require('../src/modules/mail/mail-parser')
 const { stage, prepareStorage, filePath, validSignature, limit, documentInfo } = require('../utils/storage')
 
 async function storage(t) {

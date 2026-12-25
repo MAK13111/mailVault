@@ -5,7 +5,7 @@ const { findPart, checkedPath } = require('./library')
 const { savePart } = require('./attachments')
 const { documentInfo } = require('../utils/storage')
 const { createClient, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
-const { parts } = require('../utils/mail')
+const { parts } = require('../src/modules/mail/mail-parser')
 
 async function retryDownload(config, services, mail, part) {
   const status = await checkConnection(config, services)

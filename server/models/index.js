@@ -19,26 +19,6 @@ const job = new Schema({
 job.index({ runId: 1 })
 job.index({ accountId: 1, status: 1 })
 
-const email = new Schema({
-  accountId: ref('MailAccount'), folder: required(String), uidValidity: required(String), uid,
-  direction: choice('received sent'), messageId: { type: String, default: '' },
-  inReplyTo: String, references: [String], fromName: String, fromEmail: String,
-  toEmails: [String], ccEmails: [String], subject: { type: String, default: '' },
-  bodyText: { type: String, default: '' }, receivedAt: required(Date),
-  isBulk: Boolean,
-  bulkHeaders: {
-    type: new Schema({ listUnsubscribe: String, listId: String, precedence: String, autoSubmitted: String }, { _id: false }),
-    default: undefined
-  },
-  bulkHeadersNotFoundAt: Date,
-  wasUnread: Boolean, failureStage: { type: String, enum: ['mail', 'attachment'] },
-  hasAttachments: { type: Boolean, default: false },
-  processingStatus: choice('pending done failed', 'pending'), createdAt
-})
-email.index({ accountId: 1, folder: 1, uidValidity: 1, uid: 1 }, { unique: true })
-email.index({ messageId: 1 })
-email.index({ receivedAt: 1 })
-
 const attachment = new Schema({
   fileId: String, emailId: ref('Email'), uid, partId: required(String),
   originalName: String, extension: String, mimeType: String,
@@ -71,7 +51,7 @@ module.exports = {
   ResumeDocument: require('./ResumeDocument'),
   MailAccount: require('../src/modules/mailbox/mail-account.model'),
   SyncJob: model('SyncJob', job, 'sync_jobs'),
-  Email: model('Email', email, 'emails'),
+  Email: require('../src/modules/mail/email.model'),
   Attachment: model('Attachment', attachment, 'attachments'),
   ExtractedContent: model('ExtractedContent', content, 'extracted_contents')
 }
