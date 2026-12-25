@@ -4,7 +4,7 @@ const { MailAccount, Email, Attachment, ExtractedContent, Candidate, MailAnalysi
 const { fail } = require('../middleware/api')
 const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('./dates')
-const { resumePriority } = require('./resumePriority')
+const { resumePriority } = require('../src/modules/candidate/candidate-priority.service')
 const { RESUME_VERSION } = require('./brainer/prompts')
 const { isResume } = require('./resumeScreen')
 const { attachmentsFinished } = require('./rules')

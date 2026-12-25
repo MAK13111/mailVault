@@ -10,10 +10,11 @@ const { createBrainer } = require('../src/modules/brainer/brainer.service')
 const { resetLegacyAi } = require('../utils/resetLegacyAi')
 const { pruneAiSchema } = require('../utils/pruneAiSchema')
 const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('../utils/dates')
-const { resumePriority, refreshLowResumePriorities } = require('../utils/resumePriority')
+const { resumePriority, refreshLowResumePriorities } = require('../src/modules/candidate/candidate-priority.service')
 const { isResume } = require('../utils/resumeScreen')
 const { parseResume, parseRanking } = require('../src/modules/brainer/resume-output')
-const { candidates, rankCandidates, analysisStats } = require('../controllers/analysis')
+const { candidates, rankCandidates } = require('../src/modules/candidate/candidate.service')
+const { analysisStats } = require('../controllers/analysis')
 const { RESUME_VERSION } = require('../utils/brainer/prompts')
 
 const resume = 'Jane Fixture\nProfessional Experience\nCommissioned industrial automation systems. Education\nDiploma in Engineering. Technical Skills\nPLC and controls.'

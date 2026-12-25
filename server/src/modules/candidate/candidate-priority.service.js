@@ -1,4 +1,4 @@
-const Candidate = require('../models/Candidate')
+const Candidate = require('./candidate.model')
 
 const worthALookMinimum = 50
 

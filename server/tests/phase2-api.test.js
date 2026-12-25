@@ -102,6 +102,10 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
   await call('/candidates?sort=bad', 400)
   await call('/candidates?department=not-id', 400)
   await call('/candidates?priority=bad', 400)
+  assert.deepEqual(await call('/candidates/rank', 503, 'POST', { role: 'Synthetic controls role' }), {
+    error: { code: 'AI_PAUSED', message: 'AI processing is paused or temporarily unavailable' },
+  })
+  assert.equal((await call('/candidates/rank', 400, 'POST', { role: ' ' })).error.code, 'INVALID_INPUT')
 
   const initial = await call('/stats')
   assert.equal(initial.savedMails, 6)
@@ -127,6 +131,7 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
   assert.equal(edited.departmentSource, 'user')
   assert.equal(edited.isViewed, true)
   assert.equal(edited.resumeProfile.overallScore, 80)
+  assert.deepEqual(edited.department, { id: department.id, name: department.name, isActive: true })
   assert.equal((await call('/stats')).analysis.unviewedViewFirst, 0)
   const unassigned = await call('/candidates/' + entry.id, 200, 'PATCH', { departmentId: null })
   assert.equal(unassigned.resumeProfile.overallScore, 80)
