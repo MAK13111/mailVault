@@ -1,5 +1,5 @@
 const { Router } = require('express')
-const { statusHandler } = require('../controllers/status')
+const { statusHandler } = require('./status.controller')
 
 module.exports = function statusRoutes(config, services) {
   const router = Router()

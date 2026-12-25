@@ -4,7 +4,7 @@ const syncRoutes = require('../routes/sync')
 const libraryRoutes = require('../routes/library')
 const { handleError, sendError } = require('../middleware/api')
 const { syncController } = require('../controllers/sync')
-const statusRoutes = require('../routes/status')
+const statusRoutes = require('./modules/status/status.routes')
 const departmentRoutes = require('../routes/departments')
 const analysisRoutes = require('../routes/analysis')
 

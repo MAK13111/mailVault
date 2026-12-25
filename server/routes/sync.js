@@ -1,7 +1,7 @@
 const { Router } = require('express')
 const { parseRange } = require('../utils/dates')
 const { failureCode } = require('../controllers/sync')
-const { errors } = require('../controllers/status')
+const { connectionErrors: errors } = require('../src/constants/connection-errors')
 
 const messages = {
   ...errors, INVALID_INPUT: [400, 'Invalid dates or run ID'], NOT_FOUND: [404, 'Paused run not found'],
