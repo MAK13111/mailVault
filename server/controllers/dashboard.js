@@ -2,7 +2,7 @@ const { Email, SyncJob } = require('../models')
 const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { analysisStats } = require('./analysis')
 const { kolkataDate } = require('../utils/dates')
-const { storagePath } = require('../utils/storage')
+const { storagePath } = require('../src/modules/attachment/storage.service')
 
 function week(now) {
   return Array.from({ length: 7 }, (_, index) => ({

@@ -10,9 +10,9 @@ const os = require('node:os')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { createApp } = require('../server')
-const { createQueue } = require('../utils/extractionQueue')
-const { runReader } = require('../utils/extract')
-const { prepareStorage } = require('../utils/storage')
+const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
+const { runReader } = require('../src/modules/attachment/extract')
+const { prepareStorage } = require('../src/modules/attachment/storage.service')
 const models = require('../models')
 
 const real = process.env.REAL_READERS === '1'

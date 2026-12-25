@@ -6,9 +6,6 @@ const choice = (values, initial) => ({
   ...required(String), enum: values.split(' '), default: initial
 })
 const count = { type: Number, min: 0, default: 0 }
-const createdAt = { type: Date, default: Date.now }
-const uid = { ...required(Number), min: 1, validate: Number.isSafeInteger }
-
 const job = new Schema({
   accountId: ref('MailAccount'), runId: required(String), folder: required(String), folderPath: String,
   uidValidity: String, dateFrom: Date, dateTo: Date,
@@ -19,30 +16,6 @@ const job = new Schema({
 job.index({ runId: 1 })
 job.index({ accountId: 1, status: 1 })
 
-const attachment = new Schema({
-  fileId: String, emailId: ref('Email'), uid, partId: required(String),
-  originalName: String, extension: String, mimeType: String,
-  sizeBytes: { type: Number, min: 0 }, sha256: String,
-  downloadStatus: choice('pending done failed rejected', 'pending'), downloadError: String,
-  extractionStatus: choice('not_extracted extracted failed', 'not_extracted'),
-  extractionError: String, createdAt
-})
-attachment.index({ emailId: 1, partId: 1 }, { unique: true })
-attachment.index({ sha256: 1 })
-attachment.index({ fileId: 1 })
-
-const content = new Schema({
-  fileId: required(String), text: { type: String, default: '' },
-  method: choice('pdf_text ocr docx_text doc_text'),
-  ocrConfidence: { type: Number, min: 0, max: 100 }, charCount: count,
-  extractedAt: { type: Date, default: Date.now }
-})
-content.virtual('lowConfidence').get(function () {
-  return this.method === 'ocr' && this.ocrConfidence != null && this.ocrConfidence < 50
-})
-content.set('toJSON', { virtuals: true })
-content.index({ fileId: 1 }, { unique: true })
-
 module.exports = {
   AiRequest: require('./AiRequest'),
   Department: require('../src/modules/department/department.model'),
@@ -52,6 +25,6 @@ module.exports = {
   MailAccount: require('../src/modules/mailbox/mail-account.model'),
   SyncJob: model('SyncJob', job, 'sync_jobs'),
   Email: require('../src/modules/mail/email.model'),
-  Attachment: model('Attachment', attachment, 'attachments'),
-  ExtractedContent: model('ExtractedContent', content, 'extracted_contents')
+  Attachment: require('../src/modules/attachment/attachment.model'),
+  ExtractedContent: require('../src/modules/attachment/extracted-content.model')
 }

@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const { runReader } = require('../utils/extract')
+const { runReader } = require('../src/modules/attachment/extract')
 
 async function read(name, extension, ocrEnabled) {
   const file = path.join(__dirname, 'fixtures', name)

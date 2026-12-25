@@ -5,23 +5,9 @@ const { randomUUID, createHash } = require('node:crypto')
 const { pipeline } = require('node:stream/promises')
 const path = require('node:path')
 const yauzl = require('yauzl')
+const { documentTypes: types } = require('../../utils/document-info')
 
 const limit = 25 * 1024 * 1024
-const types = {
-  pdf: 'application/pdf',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-}
-
-function documentInfo(node) {
-  const originalName = node.dispositionParameters?.filename || node.parameters?.name || ''
-  const mimeType = (node.type || '').toLowerCase()
-  const extension = path.extname(originalName).slice(1).toLowerCase() ||
-    Object.keys(types).find(key => types[key] === mimeType)
-  if (!Object.hasOwn(types, extension)) return null
-  return { originalName, extension, mimeType, partId: node.part || '1' }
-}
-
 function filePath(root, fileId, extension) {
   if (!/^file_[a-f0-9]{64}$/.test(fileId) || !Object.hasOwn(types, extension)) {
     throw new Error('Invalid stored file reference')
@@ -161,4 +147,4 @@ function storagePath(part) {
   return filePath('Storage', part.fileId, part.extension).split(path.sep).join('/')
 }
 
-module.exports = { storagePath, limit, documentInfo, filePath, prepareStorage, stage, validSignature, stored, publish }
+module.exports = { storagePath, limit, filePath, prepareStorage, stage, validSignature, stored, publish }

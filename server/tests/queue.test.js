@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { Attachment, ExtractedContent } = require('../models')
-const { createQueue } = require('../utils/extractionQueue')
+const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
 
 test('recover pending downloads once per file, share results, continue after failure and repair interrupted writes', async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
@@ -41,7 +41,7 @@ test('recover pending downloads once per file, share results, continue after fai
   await queue.recover()
   await queue.stop()
   assert.equal(calls.length, 2)
-  await Attachment.updateMany({ fileId: ids[1] }, { extractionError: require('../utils/extract').missingReader })
+  await Attachment.updateMany({ fileId: ids[1] }, { extractionError: require('../src/modules/attachment/extract').missingReader })
   const restored = createQueue({ storagePath: 'Storage' }, async () => ({ result }))
   await restored.recover()
   await restored.idle()

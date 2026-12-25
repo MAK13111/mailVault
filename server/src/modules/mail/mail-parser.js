@@ -1,5 +1,5 @@
 const { text } = require('node:stream/consumers')
-const { documentInfo } = require('../../../utils/storage')
+const { documentInfo } = require('../../utils/document-info')
 
 function parts(node) {
   if (!node) return []

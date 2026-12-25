@@ -8,7 +8,7 @@ const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { once } = require('node:events')
 const { createApp } = require('../server')
 const { MailAccount, Email, Attachment } = require('../models')
-const { stage, prepareStorage, publish, filePath } = require('../utils/storage')
+const { stage, prepareStorage, publish, filePath } = require('../src/modules/attachment/storage.service')
 const { createReadStream } = require('node:fs')
 
 test('M8 restore a stopped MongoDB snapshot and Storage into fresh paths, then smoke-test the API', { timeout: 240000 }, async t => {

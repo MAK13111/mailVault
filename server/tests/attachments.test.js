@@ -9,7 +9,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { Email, Attachment, SyncJob } = require('../models')
 const { syncController } = require('../controllers/sync')
-const { prepareStorage, filePath } = require('../utils/storage')
+const { prepareStorage, filePath } = require('../src/modules/attachment/storage.service')
 const { setTimeout: wait } = require('node:timers/promises')
 
 test('sync stores unique files, retries partial downloads, repairs missing bytes and pauses on disk full', async t => {

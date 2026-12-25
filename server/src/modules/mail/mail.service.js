@@ -1,5 +1,5 @@
 const Email = require('./email.model')
-const { Attachment } = require('../../../models')
+const Attachment = require('../attachment/attachment.model')
 const { accountId } = require('../mailbox/mailbox.service')
 const { fail, pageOf } = require('../../../middleware/api')
 const { parseRange } = require('../../../utils/dates')

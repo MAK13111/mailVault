@@ -3,7 +3,7 @@ const { bulkHeaderNames, bulkHeaderFields } = require('../src/modules/mail/bulk-
 const { searchRange, inRange } = require('../utils/dates')
 const { openFolder, resolveSentFolder } = require('../src/modules/mailbox/mailbox-imap')
 const { fields, parts, readBody } = require('../src/modules/mail/mail-parser')
-const { missingFiles, saveAttachments, repair, fatal } = require('./attachments')
+const { missingFiles, saveAttachments, repair, fatal } = require('../src/modules/attachment/attachment-download.service')
 
 async function candidates(client, job, identity, root) {
   const uids = await client.search(searchRange(job), { uid: true })

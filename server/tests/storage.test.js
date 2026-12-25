@@ -6,7 +6,8 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const os = require('node:os')
 const { parts } = require('../src/modules/mail/mail-parser')
-const { stage, prepareStorage, filePath, validSignature, limit, documentInfo } = require('../utils/storage')
+const { stage, prepareStorage, filePath, validSignature, limit, publish, stored } = require('../src/modules/attachment/storage.service')
+const { documentInfo } = require('../src/utils/document-info')
 
 async function storage(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-check-'))
@@ -50,6 +51,20 @@ test('signature checks distinguish Word documents from unrelated OLE and ZIP fil
   assert.equal(await validSignature(file, 'docx'), false)
   await fs.writeFile(file, zip(['[Content_Types].xml', 'word/document.xml']))
   assert.equal(await validSignature(file, 'docx'), true)
+})
+
+test('publishing a duplicate retains the original file and metadata', async t => {
+  const root = await storage(t)
+  const bytes = Buffer.from('%PDF-1.4\nsynthetic fixture')
+  const first = await stage(root, Readable.from([bytes]))
+  const fileId = await publish(root, first, 'pdf', 'first-fixture')
+  const duplicate = await stage(root, Readable.from([bytes]))
+  assert.equal(await publish(root, duplicate, 'pdf', 'duplicate-fixture'), fileId)
+  assert.equal(await stored(root, { fileId, extension: 'pdf', sizeBytes: bytes.length }), true)
+  const file = filePath(root, fileId, 'pdf')
+  assert.deepEqual(await fs.readFile(file), bytes)
+  const metadata = JSON.parse(await fs.readFile(path.join(path.dirname(file), 'metadata.json'), 'utf8'))
+  assert.deepEqual(metadata, { fileId, mailId: 'first-fixture', sha256: first.sha256 })
 })
 
 function zip(names) {

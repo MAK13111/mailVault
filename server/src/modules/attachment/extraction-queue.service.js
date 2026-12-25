@@ -1,5 +1,6 @@
-const { Attachment, ExtractedContent } = require('../models')
-const { filePath } = require('./storage')
+const Attachment = require('./attachment.model')
+const ExtractedContent = require('./extracted-content.model')
+const { filePath } = require('./storage.service')
 const { runReader, missingReader } = require('./extract')
 
 function createQueue(config, reader = runReader) {

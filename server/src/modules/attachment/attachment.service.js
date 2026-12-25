@@ -1,10 +1,12 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
-const { Email, Attachment, ExtractedContent } = require('../../../models')
+const Email = require('../mail/email.model')
+const Attachment = require('./attachment.model')
+const ExtractedContent = require('./extracted-content.model')
 const { accountId } = require('../mailbox/mailbox.service')
 const { fail, pageOf } = require('../../../middleware/api')
 const { publicRecord } = require('../../utils/public-record')
-const { filePath, storagePath } = require('../../../utils/storage')
+const { filePath, storagePath } = require('./storage.service')
 
 async function attachments(config, query) {
   const page = pageOf(query)
