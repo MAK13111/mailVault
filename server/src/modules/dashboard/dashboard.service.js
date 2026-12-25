@@ -2,6 +2,7 @@ const Email = require('../mail/email.model')
 const { accountId } = require('../mailbox/mailbox.service')
 const { kolkataDate } = require('../../../utils/dates')
 const { storagePath } = require('../attachment/storage.service')
+const { analysisStats } = require('./dashboard-analysis.service')
 
 function week(now) {
   return Array.from({ length: 7 }, (_, index) => ({
@@ -45,7 +46,7 @@ function dashboardRows(account) {
   ]).cursor({ batchSize: 500 })
 }
 
-async function stats(config, analysisStats, now = new Date()) {
+async function stats(config, now = new Date()) {
   const account = await accountId(config)
   const result = {
     accountEmail: config.mailUser, savedMails: 0, folderCounts: { all: 0, inbox: 0, sent: 0 },

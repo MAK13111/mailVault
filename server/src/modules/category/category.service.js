@@ -69,4 +69,27 @@ async function correctCategory(config, id, body) {
     categorySource: analysis.categorySource, needsReview: analysis.needsReview }
 }
 
-module.exports = { categorized, correctCategory, writeManualCategory, matchMails, categories }
+async function mailStats(account, startDate, scope) {
+  const status = { $ifNull: ['$analysis.status', 'pending'] }
+  const analysisStatus = scope ? { $cond: [{ $eq: ['$analysis.analysisVersion', RESUME_VERSION] }, status, 'pending'] } : status
+  const groups = { statuses: [...(scope ? [{ $match: scope }] : []), { $group: { _id: analysisStatus, count: { $sum: 1 } } }] }
+  if (startDate) Object.assign(groups, {
+    categories: [
+      { $match: { 'analysis.category': { $in: categories } } },
+      { $group: { _id: '$analysis.category', total: { $sum: 1 },
+        needsReview: { $sum: { $cond: ['$analysis.needsReview', 1, 0] } } } },
+    ],
+    trend: [
+      { $match: { receivedAt: { $gte: startDate }, 'analysis.category': { $in: categories } } },
+      { $group: { _id: {
+        date: { $dateToString: { date: '$receivedAt', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } },
+        category: '$analysis.category',
+      }, count: { $sum: 1 } } },
+    ],
+  })
+  if (!account) return { statuses: [], categories: [], trend: [] }
+  const [result] = await Email.aggregate([...matchMails(account), { $facet: groups }])
+  return result
+}
+
+module.exports = { categorized, correctCategory, writeManualCategory, matchMails, categories, mailStats }

@@ -2,8 +2,8 @@ const path = require('node:path')
 const mongoose = require('mongoose')
 const { readConfig } = require('./config/env')
 const { connectDatabase } = require('./config/connection.db')
-const { resetLegacyAi } = require('./utils/resetLegacyAi')
-const { pruneAiSchema } = require('./utils/pruneAiSchema')
+const { resetLegacyAi } = require('./src/modules/resume/reset-legacy-ai.service')
+const { pruneAiSchema } = require('./src/modules/resume/prune-ai-schema.service')
 
 async function main() {
   const args = process.argv.slice(2)

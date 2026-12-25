@@ -83,7 +83,9 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
   await call('/categorized?category=bad', 400)
   await call('/categorized?category=joining_letter', 400)
   await call('/emails/' + resume.id + '/category', 400, 'PATCH', { category: 'joining_proposal' })
-  await call('/ai/score-resumes', 503, 'POST')
+  assert.deepEqual(await call('/ai/score-resumes', 503, 'POST'), {
+    error: { code: 'AI_PAUSED', message: 'AI processing is paused or temporarily unavailable' },
+  })
   await call('/categorized?needsReview=maybe', 400)
   await call('/categorized?q=x&q=y', 400)
 
@@ -157,7 +159,9 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
 
   assert.deepEqual(await call('/ai/retry', 202, 'POST'), { retried: 0 })
   assert.deepEqual(await call('/ai/retry', 202, 'POST', {}), { retried: 0 })
-  await call('/ai/retry', 400, 'POST', { emailId: outside.id })
+  assert.deepEqual(await call('/ai/retry', 400, 'POST', { emailId: outside.id }), {
+    error: { code: 'INVALID_INPUT', message: 'Invalid request' },
+  })
   const status = await call('/ai/status')
   assert.equal(status.pending, 1)
   assert.equal(status.failed, 1)
@@ -189,7 +193,7 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
 test('a provider failure leaves AI pending while mail sync still completes', { timeout: 120000 }, async t => {
   const { setTimeout: wait } = require('node:timers/promises')
   const { Buffer } = require('node:buffer')
-  const { createResumeQueue } = require('../utils/resumeQueue')
+  const { createResumeQueue } = require('../src/modules/resume/resume-queue.service')
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
   t.after(async () => { await mongoose.disconnect(); await db.stop() })
   await mongoose.connect(db.getUri())

@@ -1,5 +1,9 @@
-const { AiRequest, Candidate, Email, MailAccount, MailAnalysis } = require('../models')
-const { RESUME_VERSION } = require('./brainer/prompts')
+const AiRequest = require('../brainer/ai-request.model')
+const Candidate = require('../candidate/candidate.model')
+const Email = require('../mail/email.model')
+const MailAccount = require('../mailbox/mail-account.model')
+const MailAnalysis = require('../category/mail-analysis.model')
+const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
 
 async function resetLegacyAi(apply) {
   const legacy = { analysisVersion: { $ne: RESUME_VERSION } }
