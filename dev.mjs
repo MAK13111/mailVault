@@ -29,7 +29,7 @@ try {
     if (!stopping) {
       frontend.printUrls()
       console.log('Starting backend...')
-      backend = spawn(process.execPath, ['server.js'], { cwd: serverDir, stdio: 'inherit' })
+      backend = spawn(process.execPath, ['src/scripts/server.js'], { cwd: serverDir, stdio: 'inherit' })
       backend.once('error', error => {
         console.error('Could not start the backend:', error.message)
         void stop(1)

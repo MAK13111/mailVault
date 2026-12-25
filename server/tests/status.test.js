@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { createApp } from '../server.js'
+import { createApp } from '../src/scripts/server.js'
 import { isReachable } from '../src/modules/status/connectivity.js'
 import { verifyLogin } from '../src/modules/mailbox/mailbox-imap.js'
 

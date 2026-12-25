@@ -6,7 +6,7 @@ import mongoMemoryServer from 'mongodb-memory-server-core'
 import { once } from 'node:events'
 import { Readable } from 'node:stream'
 import { setTimeout as wait } from 'node:timers/promises'
-import { createApp } from '../server.js'
+import { createApp } from '../src/scripts/server.js'
 import { recoverRuns } from '../src/modules/sync/sync.service.js'
 import { Email, SyncJob, MailAccount } from '../src/config/models.js'
 

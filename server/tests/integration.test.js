@@ -74,7 +74,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
 
 test('failed login leaves every MongoDB collection unchanged', async t => {
   const { once } = require('node:events')
-  const { createApp } = require('../server.js')
+  const { createApp } = require('../src/scripts/server.js')
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
   t.after(async () => {
     await mongoose.disconnect()

@@ -1,10 +1,11 @@
+import { serverRoot } from '../config/env.js'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import readline from 'node:readline/promises'
 import mongoose from 'mongoose'
-import models from './src/config/models.js'
+import models from '../config/models.js'
 import dotenv from 'dotenv'
-import { isEntrypoint } from './src/utils/entrypoint.js'
+import { isEntrypoint } from '../utils/entrypoint.js'
 
 async function storageEntries(root) {
   const files = []
@@ -44,9 +45,9 @@ async function cleanup(root, confirm) {
 }
 
 async function main() {
-  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
+  dotenv.config({ path: path.join(serverRoot, '.env'), quiet: true })
   if (!process.stdin.isTTY || !process.env.MONGODB_URI) throw new Error('Interactive terminal and database required')
-  const root = path.resolve(import.meta.dirname, process.env.STORAGE_PATH || 'Storage')
+  const root = path.resolve(serverRoot, process.env.STORAGE_PATH || 'Storage')
   await mongoose.connect(process.env.MONGODB_URI, { tls: true, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 10000 })
   const terminal = readline.createInterface({ input: process.stdin, output: process.stdout })
   try {

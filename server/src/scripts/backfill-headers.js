@@ -1,13 +1,13 @@
 import path from 'node:path'
 import mongoose from 'mongoose'
-import { readConfig } from './src/config/env.js'
-import { connectDatabase } from './src/config/db.js'
-import { backfillHeaders } from './src/modules/mail/header-backfill.service.js'
-import { loginError } from './src/modules/mailbox/mailbox-imap.js'
+import { readConfig, serverRoot } from '../config/env.js'
+import { connectDatabase } from '../config/db.js'
+import { backfillHeaders } from '../modules/mail/header-backfill.service.js'
+import { loginError } from '../modules/mailbox/mailbox-imap.js'
 import dotenv from 'dotenv'
 
 async function main() {
-  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
+  dotenv.config({ path: path.join(serverRoot, '.env'), quiet: true })
   try {
     const config = readConfig(process.env)
     await connectDatabase(config.mongoUri)

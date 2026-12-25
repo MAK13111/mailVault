@@ -4,7 +4,7 @@ import path from 'node:path'
 import { once } from 'node:events'
 import { readConfig } from '../src/config/env.js'
 import { connectDatabase } from '../src/config/db.js'
-import { createApp } from '../server.js'
+import { createApp } from '../src/scripts/server.js'
 import { MailAccount, Email, Attachment, SyncJob, ExtractedContent } from '../src/config/models.js'
 
 const env = { MONGODB_URI: 'mongodb://127.0.0.1/test', MAIL_USER: 'test@example.org', MAIL_PASSWORD: 'fixture', IMAP_HOST: 'imap.hostinger.com' }

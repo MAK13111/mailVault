@@ -4,7 +4,7 @@ MailVault archives IMAP mail read-only, extracts text from supported attachments
 
 ## Backend layout
 
-- `src/app.js` constructs the Express app. `src/server.js` connects to MongoDB, recovers queues, and starts the listener. `server.js` remains the `npm start` entry point.
+- `src/app.js` constructs the Express app. `src/server.js` connects to MongoDB, recovers queues, and starts the listener. The `npm start` launcher, maintenance and release scripts, and ESLint and Vitest configuration live in `src/scripts/`.
 - `src/modules/` groups routes, validation, services, and models by feature. `src/config/`, `src/middlewares/`, and `src/utils/` contain shared code.
 - `src/modules/brainer/` holds the Brainer implementation and its versioned prompts in `prompts.js`.
 - `tests/` contains the original characterization and acceptance suite. `tests/contracts/` contains the Vitest and Supertest HTTP checks. [progress.md](../progress.md) records the migration and verification.

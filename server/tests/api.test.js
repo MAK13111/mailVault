@@ -8,11 +8,11 @@ import os from 'node:os'
 import path from 'node:path'
 import mongoose from 'mongoose'
 import mongoMemoryServer from 'mongodb-memory-server-core'
-import { createApp } from '../server.js'
+import { createApp } from '../src/scripts/server.js'
 import { createQueue } from '../src/modules/attachment/extraction-queue.service.js'
 import { prepareStorage, filePath } from '../src/modules/attachment/storage.service.js'
 import { MailAccount, Email, Attachment, ExtractedContent, SyncJob } from '../src/config/models.js'
-import { cleanup } from '../cleanup.js'
+import { cleanup } from '../src/scripts/cleanup.js'
 
 const { MongoMemoryServer } = mongoMemoryServer
 

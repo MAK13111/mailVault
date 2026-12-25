@@ -1,5 +1,7 @@
 import path from 'node:path'
 
+const serverRoot = path.resolve(import.meta.dirname, '..', '..')
+
 function readConfig(env) {
   for (const key of ['MONGODB_URI', 'MAIL_USER', 'MAIL_PASSWORD', 'IMAP_HOST']) {
     if (!env[key]?.trim()) throw new Error('Missing ' + key)
@@ -27,8 +29,8 @@ function readConfig(env) {
     host, port, origin, mongoUri: env.MONGODB_URI.trim(),
     mailUser: env.MAIL_USER.trim().toLowerCase(), mailPassword: env.MAIL_PASSWORD,
     imapHost, imapPort, imapSentFolder: env.IMAP_SENT_FOLDER || '',
-    storagePath: path.resolve(import.meta.dirname, '..', '..', env.STORAGE_PATH || 'Storage'),
+    storagePath: path.resolve(serverRoot, env.STORAGE_PATH || 'Storage'),
     ocrEnabled: flag('OCR_ENABLED'), syncSentEnabled: flag('SYNC_SENT_ENABLED')
   }
 }
-export { readConfig }
+export { readConfig, serverRoot }

@@ -6,10 +6,10 @@ Read this file first when starting a new session. After each implementation task
 
 ## Current structure and features
 
-- `server/server.js` exports an Express factory and also starts the application when run directly. It connects to MongoDB, seeds departments, recovers paused sync and extraction work, loads Brainer, and listens on the configured host.
+- `server/src/scripts/server.js` re-exports the Express factory from `src/app.js` and invokes `src/server.js` when run directly. Startup connects to MongoDB, seeds departments, recovers paused sync and extraction work, loads Brainer, and listens on the configured host.
 - `server/routes/`, `controllers/`, `middleware/`, `models/`, and `utils/` are organized by technical layer. The main features are connection status, read-only Inbox and Sent sync, mail browsing, attachment download and deduplication, extraction and OCR, dashboard stats, departments, categorization, resume scoring, and candidate ranking.
 - MongoDB collections are `mail_accounts`, `sync_jobs`, `emails`, `attachments`, `extracted_contents`, `departments`, `mail_analysis`, `candidates`, `resume_documents`, and `ai_requests`. Attachment bytes and metadata live under `Storage/`. Jobs recover from MongoDB on restart. The React client uses the existing `/api` prefix.
-- `server/tests/` uses Node's test runner, fake IMAP and AI responses, synthetic fixtures, and disposable MongoDB where needed. Root-level server scripts handle release, preflight, cleanup, legacy AI reset, header backfill, and mailbox smoke checks. Cleanup is a CLI, with no HTTP route.
+- `server/tests/` uses Node's test runner, fake IMAP and AI responses, synthetic fixtures, and disposable MongoDB where needed. `server/src/scripts/` contains the launcher, tool configuration, and release, preflight, cleanup, legacy AI reset, header backfill, and mailbox smoke commands. Cleanup is a CLI, with no HTTP route.
 - References: [central backend guide](Proper_Backend/backend_guide.md), [Phase 1 spec](docs/SPEC.md), [technical design](docs/TRD.md), and [server README](server/README.md). `PHASE2.md` is absent in the working tree. Its last committed copy includes the attachment-first workflow and older mail-level rules. The current instructions limit approved live scoring to the previous Kolkata calendar month.
 
 ## Current HTTP contract
@@ -76,7 +76,7 @@ Paths below are relative to `server/`. Multiple destination files mean a mixed s
 
 | Current path | Target path |
 | --- | --- |
-| `server.js` | `src/app.js` for Express setup, `src/server.js` for lifecycle. Preserve the existing start command and check all script callers. |
+| `server.js` | `src/scripts/server.js` for the command entry point, `src/app.js` for Express setup, and `src/server.js` for lifecycle. |
 | `config/env.js`, `config/connection.db.js` | `src/config/env.js`, `src/config/db.js`. Preserve the server-root .env and Storage resolution. |
 | `middleware/api.js` | `src/middlewares/api.js` for the existing error and pagination behavior, and `src/middlewares/validate.js` for request validation. Route-specific validators stay with their feature. |
 | `routes/status.js`, `controllers/status.js`, `utils/connectivity.js` | `src/modules/status/status.routes.js`, `status.controller.js`, `status.service.js`, and `connectivity.js`. Shared connection error messages are in `src/constants/connection-errors.js`. |
@@ -96,8 +96,8 @@ Paths below are relative to `server/`. Multiple destination files mean a mixed s
 | `utils/brainer/prompts.js` | `src/modules/brainer/prompts.js`, moved with the owner's approval. |
 | `utils/{resetLegacyAi,pruneAiSchema}.js` | `src/modules/resume/reset-legacy-ai.service.js`, `prune-ai-schema.service.js`. Retain CLI entry points. |
 | `utils/dates.js` | `src/utils/dates.js`, shared by mail, sync, dashboard, and resume. |
-| `cleanup.js`, `backfill-headers.js`, `ai-reset-legacy.js`, `smoke.js`, `preflight.js`, `release.js` | Retain their paths and npm commands. Update internal imports and release packaging as required. Use disposable fixtures to test any data-changing script. |
-| `tests/`, `eslint.config.js`, `package.json`, `package-lock.json`, `README.md`, `.env.example` | Retain these locations. Update test imports, scripts, and documentation with each change. CI stays in `.github/workflows/backend.yml`. |
+| `cleanup.js`, `backfill-headers.js`, `ai-reset-legacy.js`, `smoke.js`, `preflight.js`, `release.js`, `eslint.config.js`, `vitest.config.js` | `src/scripts/` with the same filenames and npm commands. |
+| `tests/`, `package.json`, `package-lock.json`, `README.md`, `.env.example` | Retain these locations. CI stays in `.github/workflows/backend.yml`. |
 
 Dependency placement matters when splitting the mixed files. Move the manual category correction write from `resumeQueue.js` into the category service so category does not depend on the resume queue. Let dashboard consume stats from category, candidate, and resume services. Use startup wiring for the sync lock shared with attachment retry.
 
@@ -153,6 +153,11 @@ All local database checks used disposable MongoDB. Mailbox and AI provider tests
 ### Brainer prompt relocation
 
 - Moved the unchanged prompt file into `src/modules/brainer/` on the owner's request. Updated imports and release packaging, and removed the empty `server/utils/brainer/` directory. ESLint and all 14 focused Brainer, resume pipeline, and startup/release tests passed.
+
+### Backend script relocation
+
+- Moved all nine top-level backend JavaScript files into `src/scripts/`. Updated npm, the development launcher, release packaging, and test imports. Scripts resolve `.env` and `Storage/` from the server or release root.
+- The release test verified the nine bundled scripts and ran preflight from outside the artifact using synthetic settings. Lint passed, `npm test` passed 75 Node tests and four Vitest contracts, and all eight dedicated OCR acceptance checks passed.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
