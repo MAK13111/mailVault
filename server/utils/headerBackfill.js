@@ -1,6 +1,6 @@
 const { Email } = require('../models')
-const { accountId } = require('../controllers/library')
-const { createClient, openFolder } = require('./mail')
+const { accountId } = require('../src/modules/mailbox/mailbox.service')
+const { createClient, openFolder } = require('../src/modules/mailbox/mailbox-imap')
 const { bulkHeaderNames, bulkHeaderFields } = require('./bulkHeaders')
 
 const batchSize = 50

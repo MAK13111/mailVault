@@ -4,8 +4,8 @@ const { checkConnection } = require('../src/modules/status/status.service')
 const { findPart, checkedPath } = require('./library')
 const { savePart } = require('./attachments')
 const { documentInfo } = require('../utils/storage')
-const { createClient, openFolder, parts } = require('../utils/mail')
-const { loginError } = require('../utils/imap')
+const { createClient, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
+const { parts } = require('../utils/mail')
 
 async function retryDownload(config, services, mail, part) {
   const status = await checkConnection(config, services)

@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises')
 const { Attachment, Email } = require('../models')
 const { stage, validSignature, stored, publish, documentInfo } = require('../utils/storage')
-const { loginError } = require('../utils/imap')
+const { loginError } = require('../src/modules/mailbox/mailbox-imap')
 
 function fatal(error) {
   return loginError(error) !== 'INTERNAL' || error.name?.startsWith('Mongo') ||

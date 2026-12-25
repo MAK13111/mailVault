@@ -4,9 +4,8 @@ const mongoose = require('mongoose')
 const { MailAccount, SyncJob } = require('../models')
 const { checkConnection } = require('../src/modules/status/status.service')
 const { syncFolder } = require('./folder')
-const { mailboxFilter } = require('./library')
-const { createClient } = require('../utils/mail')
-const { loginError } = require('../utils/imap')
+const { mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
+const { createClient, loginError } = require('../src/modules/mailbox/mailbox-imap')
 
 function failureCode(error) {
   if (error.code === 'SENT_FOLDER_UNAVAILABLE') return error.code

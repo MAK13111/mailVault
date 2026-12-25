@@ -1,5 +1,5 @@
 const { Email, SyncJob } = require('../models')
-const { accountId } = require('./library')
+const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { analysisStats } = require('./analysis')
 const { kolkataDate } = require('../utils/dates')
 const { storagePath } = require('../utils/storage')

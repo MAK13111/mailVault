@@ -9,18 +9,6 @@ const count = { type: Number, min: 0, default: 0 }
 const createdAt = { type: Date, default: Date.now }
 const uid = { ...required(Number), min: 1, validate: Number.isSafeInteger }
 
-const account = new Schema({
-  email: { ...required(String), trim: true, lowercase: true },
-  connectionStatus: choice('connected offline wrong_credentials'),
-  imapHost: String, imapPort: Number,
-  resumeScoring: {
-    type: new Schema({ from: Date, until: Date, startedAt: Date, completedAt: Date }, { _id: false }),
-    default: undefined,
-  },
-  lastCheckedAt: Date, createdAt
-})
-account.index({ email: 1, imapHost: 1, imapPort: 1 }, { unique: true })
-
 const job = new Schema({
   accountId: ref('MailAccount'), runId: required(String), folder: required(String), folderPath: String,
   uidValidity: String, dateFrom: Date, dateTo: Date,
@@ -81,7 +69,7 @@ module.exports = {
   MailAnalysis: require('./MailAnalysis'),
   Candidate: require('./Candidate'),
   ResumeDocument: require('./ResumeDocument'),
-  MailAccount: model('MailAccount', account, 'mail_accounts'),
+  MailAccount: require('../src/modules/mailbox/mail-account.model'),
   SyncJob: model('SyncJob', job, 'sync_jobs'),
   Email: model('Email', email, 'emails'),
   Attachment: model('Attachment', attachment, 'attachments'),

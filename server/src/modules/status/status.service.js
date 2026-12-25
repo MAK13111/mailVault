@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-const { verifyLogin } = require('../../../utils/imap')
+const { verifyLogin } = require('../mailbox/mailbox-imap')
 const { isReachable } = require('./connectivity')
 
 async function databaseAvailable() {

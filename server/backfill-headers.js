@@ -3,7 +3,7 @@ const mongoose = require('mongoose')
 const { readConfig } = require('./config/env')
 const { connectDatabase } = require('./config/connection.db')
 const { backfillHeaders } = require('./utils/headerBackfill')
-const { loginError } = require('./utils/imap')
+const { loginError } = require('./src/modules/mailbox/mailbox-imap')
 
 async function main() {
   require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })

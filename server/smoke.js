@@ -2,7 +2,7 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const { setTimeout: wait } = require('node:timers/promises')
 const { readConfig } = require('./config/env')
-const { createClient, openFolder, resolveSentFolder } = require('./utils/mail')
+const { createClient, openFolder, resolveSentFolder } = require('./src/modules/mailbox/mailbox-imap')
 const { parseRange, searchRange, inRange } = require('./utils/dates')
 
 async function flags(config, range) {

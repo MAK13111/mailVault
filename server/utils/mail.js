@@ -1,37 +1,5 @@
 const { text } = require('node:stream/consumers')
 const { documentInfo } = require('./storage')
-const { imapOptions, loginError } = require('./imap')
-
-function createClient(config, Client = require('imapflow').ImapFlow) {
-  const client = new Client({
-    ...imapOptions(config),
-    logger: false, disableAutoIdle: true, connectionTimeout: 10000,
-    greetingTimeout: 10000, socketTimeout: 60000
-  })
-  client.on('error', error => {
-    if (loginError(error) === 'CONNECTION_LIMIT') client.connectionError = error
-    client.close()
-  })
-  return client
-}
-
-async function resolveSentFolder(client, configuredPath) {
-  const folders = (await client.list()).filter(folder => !folder.flags?.has('\\Noselect') && !folder.flags?.has('\\NonExistent'))
-  const sent = folders.find(folder => folder.path.toUpperCase() !== 'INBOX' && (folder.flags?.has('\\Sent') ||
-    (folder.specialUse === '\\Sent' && folder.specialUseSource === 'extension')))
-  if (sent) return sent.path
-  if (configuredPath && folders.some(folder => folder.path === configuredPath && folder.path.toUpperCase() !== 'INBOX')) return configuredPath
-  const paths = folders.map(folder => folder.path).join(', ')
-  const message = 'Set IMAP_SENT_FOLDER to a selectable Sent folder. Available folders: ' + (paths || 'none')
-  throw Object.assign(new Error(message), { code: 'SENT_FOLDER_UNAVAILABLE' })
-}
-
-async function openFolder(client, folder) {
-  const box = await client.mailboxOpen(folder, { readOnly: true })
-  if (!box.readOnly || !box.uidValidity) throw new Error('Invalid read-only mailbox')
-  return String(box.uidValidity)
-}
-
 function parts(node) {
   if (!node) return []
   if (node.disposition === 'attachment' || documentInfo(node) || node.parameters?.name || node.dispositionParameters?.filename) {
@@ -68,4 +36,4 @@ function fields(message) {
   }
 }
 
-module.exports = { createClient, resolveSentFolder, openFolder, fields, parts, readBody }
+module.exports = { fields, parts, readBody }

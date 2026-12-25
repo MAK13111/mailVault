@@ -63,7 +63,7 @@ for (const [result, status, message, checks] of [
   })
 }
 
-const { verifyLogin } = require('../utils/imap')
+const { verifyLogin } = require('../src/modules/mailbox/mailbox-imap')
 
 for (const [failure, expected] of [
   [null, 'connected'],

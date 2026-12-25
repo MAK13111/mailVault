@@ -1,6 +1,6 @@
 const { Types } = require('mongoose')
 const { Email, Candidate, Department, AiRequest, MailAccount } = require('../models')
-const { accountId } = require('./library')
+const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { fail, pageOf } = require('../middleware/api')
 const { kolkataDate, currentAndPreviousCalendarMonth, previousCalendarMonth, parseRange } = require('../utils/dates')
 

@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises')
 const path = require('node:path')
-const { MailAccount, Email, Attachment, ExtractedContent } = require('../models')
+const { Email, Attachment, ExtractedContent } = require('../models')
+const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { fail, pageOf } = require('../middleware/api')
 const { parseRange } = require('../utils/dates')
 const { filePath, storagePath } = require('../utils/storage')
@@ -12,21 +13,12 @@ function publicRecord(record) {
   return { id: String(_id), ...fields }
 }
 
-function mailboxFilter(config) {
-  return { email: config.mailUser, imapHost: config.imapHost ?? null, imapPort: config.imapPort ?? null }
-}
-
 function publicMail(mail) {
   const record = publicRecord(mail)
   delete record.bulkHeaders
   delete record.bulkHeadersNotFoundAt
   delete record.aiQueuedAt
   return { ...record, folder: mail.direction === 'sent' ? 'Sent' : 'INBOX', folderPath: mail.folder }
-}
-
-async function accountId(config) {
-  const account = await MailAccount.findOne(mailboxFilter(config)).select('_id').lean()
-  return account?._id || null
 }
 
 function mailFilter(query) {
@@ -156,4 +148,4 @@ async function rawFile(config, fileId, res) {
   res.sendFile(file, { cacheControl: false, acceptRanges: false })
 }
 
-module.exports = { mailboxFilter, accountId, emails, email, attachments, attachment, findPart, checkedPath, rawFile }
+module.exports = { emails, email, attachments, attachment, findPart, checkedPath, rawFile }

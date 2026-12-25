@@ -3,9 +3,32 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const { readConfig } = require('../config/env')
-const { createClient, resolveSentFolder, openFolder, fields } = require('../utils/mail')
-const { loginError } = require('../utils/imap')
-const { mailboxFilter } = require('../controllers/library')
+const { fields } = require('../utils/mail')
+const { createClient, resolveSentFolder, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
+const { accountId, mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
+
+test('mailbox identity scopes saved data by address, host and port and excludes unrelated accounts', async t => {
+  const { MailAccount } = require('../models')
+  const id = '0123456789abcdef01234567'
+  const config = { mailUser: 'archive@example.org', imapHost: 'mail.example.org', imapPort: 1993 }
+  const stored = mailboxFilter(config)
+  const queries = []
+  t.mock.method(MailAccount, 'findOne', query => {
+    queries.push(query)
+    return { select(fields) {
+      assert.equal(fields, '_id')
+      return { lean: async () => Object.keys(stored).every(key => query[key] === stored[key]) ? { _id: id } : null }
+    } }
+  })
+  assert.equal(await accountId(config), id)
+  assert.equal(await accountId({ ...config, imapPort: 993 }), null)
+  assert.equal(await accountId({ mailUser: config.mailUser }), null)
+  assert.deepEqual(queries, [
+    { email: config.mailUser, imapHost: config.imapHost, imapPort: 1993 },
+    { email: config.mailUser, imapHost: config.imapHost, imapPort: 993 },
+    { email: config.mailUser, imapHost: null, imapPort: null },
+  ])
+})
 
 test('configured mailbox uses implicit TLS and an unchanged password', () => {
   const env = {

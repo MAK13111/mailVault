@@ -5,7 +5,7 @@ const { once } = require('node:events')
 const { createInterface } = require('node:readline')
 const { ImapFlow } = require('imapflow')
 const { bulkHeaderNames } = require('../utils/bulkHeaders')
-const { openFolder } = require('../utils/mail')
+const { openFolder } = require('../src/modules/mailbox/mailbox-imap')
 
 test('ImapFlow issues EXAMINE and PEEK on loopback, without changing flags', { timeout: 30000 }, async t => {
   const seen = [false, true]
