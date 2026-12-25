@@ -1,7 +1,7 @@
 const { Attachment, Email } = require('../models')
 const { fail } = require('../middleware/api')
 const { checkConnection } = require('../src/modules/status/status.service')
-const { findPart, checkedPath } = require('./library')
+const { findPart, checkedPath } = require('../src/modules/attachment/attachment.service')
 const { savePart } = require('./attachments')
 const { documentInfo } = require('../utils/storage')
 const { createClient, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')

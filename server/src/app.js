@@ -8,6 +8,7 @@ const statusRoutes = require('./modules/status/status.routes')
 const departmentRoutes = require('./modules/department/department.routes')
 const analysisRoutes = require('../routes/analysis')
 const mailRoutes = require('./modules/mail/mail.routes')
+const attachmentRoutes = require('./modules/attachment/attachment.routes')
 
 function createApp(origin, config = {}, services) {
   const app = express()
@@ -24,6 +25,7 @@ function createApp(origin, config = {}, services) {
   app.use('/api', analysisRoutes(config))
   app.use('/api/sync', syncRoutes(sync))
   app.use('/api', mailRoutes(config))
+  app.use('/api', attachmentRoutes(config))
   app.use('/api', libraryRoutes(config, services, sync))
   app.use('/api', (req, res) => sendError(res, 'NOT_FOUND'))
   app.use(handleError)
