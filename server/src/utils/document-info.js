@@ -15,4 +15,12 @@ function documentInfo(node) {
   return { originalName, extension, mimeType, partId: node.part || '1' }
 }
 
-module.exports = { documentInfo, documentTypes }
+function parts(node) {
+  if (!node) return []
+  if (node.disposition === 'attachment' || documentInfo(node) || node.parameters?.name || node.dispositionParameters?.filename) {
+    return [{ ...node, attachment: true }]
+  }
+  return node.childNodes?.length ? node.childNodes.flatMap(parts) : [node]
+}
+
+module.exports = { documentInfo, documentTypes, parts }

@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Sync and paused-run handling have passed verification. Attachment retry is next.
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Attachment retry has passed verification. Dashboard stats are next.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -125,6 +125,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Moved attachment list, detail, and raw files into `src/modules/attachment/`. The pre-move API test passed with added pagination and file-header assertions. Afterward, lint and seven checks passed across the library, retry, local cleanup, dashboard, and release startup.
 - Moved attachment models, storage and download services, extraction queue, and reader worker under `src/modules/attachment/`. Eight preliminary checks passed, including the new duplicate metadata assertion. Lint and 13 checks passed afterward, covering queue recovery, shared files, native DOCX/PDF and OCR, and release startup.
 - Moved sync routes, job model, folder logic, and paused-run queries into `src/modules/sync/`. The pre-move fixture passed with exact idle, invalid request, and conflict responses. The first post-move run found an old test import. After replacing old sync imports, lint and 15 focused checks passed, including the 40-of-100 resume scenario, paused runs, IMAP provider behavior, and attachment recovery.
+- Moved attachment retry into the attachment module and injected the existing sync lock from app setup. The pre-move contract test passed for both retry response variants. Lint and seven checks passed after the move, covering retry, storage, sync recovery, and release startup.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
@@ -135,7 +136,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - [x] Move attachment browsing and raw file serving.
 - [x] Move storage, attachment downloads, and extraction queue/worker.
 - [x] Move sync and paused-run behavior.
-- [ ] Move attachment retry and preserve its shared sync lock.
+- [x] Move attachment retry and preserve its shared sync lock.
 - [ ] Move dashboard stats.
 - [ ] Move Brainer and request retention with fake-provider checks.
 - [ ] Move category reads and manual category correction.

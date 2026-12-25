@@ -5,9 +5,8 @@ const { Readable } = require('node:stream')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const os = require('node:os')
-const { parts } = require('../src/modules/mail/mail-parser')
 const { stage, prepareStorage, filePath, validSignature, limit, publish, stored } = require('../src/modules/attachment/storage.service')
-const { documentInfo } = require('../src/utils/document-info')
+const { documentInfo, parts } = require('../src/utils/document-info')
 
 async function storage(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-check-'))

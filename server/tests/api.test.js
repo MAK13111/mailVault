@@ -122,7 +122,11 @@ test('mail library, raw files, retries and confirmed local cleanup', { timeout: 
     await request(retry, status, error, post)
   }
   state = 'connected'
-  await request(retry, 202, null, post)
+  const downloaded = await request(retry, 202, null, post)
+  assert.deepEqual(Object.keys(downloaded).sort(), ['downloadStatus', 'extractionStatus', 'id'])
+  assert.equal(downloaded.id, id)
+  assert.equal(downloaded.downloadStatus, 'done')
+  assert.ok(['not_extracted', 'extracted'].includes(downloaded.extractionStatus))
   await config.queue.idle()
   assert.equal((await Email.findById(last.id)).processingStatus, 'done')
   const part = await request('/attachments/' + id)
@@ -142,7 +146,9 @@ test('mail library, raw files, retries and confirmed local cleanup', { timeout: 
   await ExtractedContent.deleteMany({ fileId: part.fileId })
   await Attachment.updateOne({ _id: id }, { extractionStatus: 'failed' })
   state = 'OFFLINE'
-  await request(retry, 202, null, post)
+  assert.deepEqual(await request(retry, 202, null, post), {
+    id, fileId: part.fileId, extractionStatus: 'not_extracted',
+  })
   await config.queue.idle()
   assert.equal(reads, 2)
   assert.equal(downloads, 1)

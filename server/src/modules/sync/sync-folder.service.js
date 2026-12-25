@@ -4,7 +4,8 @@ const SyncJob = require('./sync-job.model')
 const { bulkHeaderNames, bulkHeaderFields } = require('../mail/bulk-headers')
 const { searchRange, inRange } = require('../../../utils/dates')
 const { openFolder, resolveSentFolder } = require('../mailbox/mailbox-imap')
-const { fields, parts, readBody } = require('../mail/mail-parser')
+const { fields, readBody } = require('../mail/mail-parser')
+const { parts } = require('../../utils/document-info')
 const { missingFiles, saveAttachments, repair, fatal } = require('../attachment/attachment-download.service')
 
 async function candidates(client, job, identity, root) {

@@ -25,8 +25,8 @@ function createApp(origin, config = {}, services) {
   app.use('/api', analysisRoutes(config))
   app.use('/api/sync', syncRoutes(config, sync))
   app.use('/api', mailRoutes(config))
-  app.use('/api', attachmentRoutes(config))
-  app.use('/api', libraryRoutes(config, services, sync))
+  app.use('/api', attachmentRoutes(config, services, sync.exclusive))
+  app.use('/api', libraryRoutes(config))
   app.use('/api', (req, res) => sendError(res, 'NOT_FOUND'))
   app.use(handleError)
   return app

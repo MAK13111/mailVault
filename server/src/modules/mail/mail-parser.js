@@ -1,14 +1,4 @@
 const { text } = require('node:stream/consumers')
-const { documentInfo } = require('../../utils/document-info')
-
-function parts(node) {
-  if (!node) return []
-  if (node.disposition === 'attachment' || documentInfo(node) || node.parameters?.name || node.dispositionParameters?.filename) {
-    return [{ ...node, attachment: true }]
-  }
-  return node.childNodes?.length ? node.childNodes.flatMap(parts) : [node]
-}
-
 async function readBody(client, uid, nodes) {
   const inline = nodes.filter(node => !node.attachment)
   const body = inline.find(node => node.type === 'text/plain') ||
@@ -37,4 +27,4 @@ function fields(message) {
   }
 }
 
-module.exports = { fields, parts, readBody }
+module.exports = { fields, readBody }
