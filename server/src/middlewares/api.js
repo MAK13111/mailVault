@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { z } from 'zod'
 import { connectionErrors as errors } from '../constants/connection-errors.js'
 
 const messages = {
@@ -35,17 +36,20 @@ function handleError(error, req, res, next) {
   return sendError(res, 'INTERNAL')
 }
 
+const recordId = z.string().regex(/^[a-f0-9]{24}$/i)
+const pageInput = z.string().regex(/^[1-9]\d*$/).refine(value => Number.isSafeInteger(Number(value) * 25))
+
 function validId(req, res, next, id) {
-  if (!/^[a-f0-9]{24}$/i.test(id)) return sendError(res, 'INVALID_INPUT', 'Invalid record ID')
+  if (!recordId.safeParse(id).success) return sendError(res, 'INVALID_INPUT', 'Invalid record ID')
   next()
 }
 
 function pageOf(query, allowed = ['page']) {
   const page = query.page ?? '1'
   if (Object.keys(query).some(key => !allowed.includes(key)) ||
-      typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(Number(page) * 25)) {
+      !pageInput.safeParse(page).success) {
     throw fail('INVALID_INPUT', 'Invalid page or query parameters')
   }
   return Number(page)
 }
-export { fail, sendError, handleError, validId, pageOf }
+export { fail, sendError, handleError, validId, pageOf, recordId }

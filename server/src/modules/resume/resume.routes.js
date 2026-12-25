@@ -1,5 +1,7 @@
 import express from 'express'
 import { resumeController } from './resume.controller.js'
+import { validateBody } from '../../middlewares/validate.js'
+import { resumeRetry } from './resume.validator.js'
 
 const { Router } = express
 
@@ -8,6 +10,6 @@ export default function resumeRoutes(config) {
   const { status, score, retry } = resumeController(config)
   router.get('/ai/status', status)
   router.post('/ai/score-resumes', score)
-  router.post('/ai/retry', retry)
+  router.post('/ai/retry', validateBody(resumeRetry), retry)
   return router
 }

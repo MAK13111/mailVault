@@ -7,7 +7,7 @@ import { mask } from '../brainer/mask.js'
 import { fail, pageOf } from '../../middlewares/api.js'
 import { parseRange, currentAndPreviousCalendarMonth } from '../../utils/dates.js'
 import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
-import { option, checkBody, pageResults } from '../../utils/analysis-input.js'
+import { option, pageResults } from '../../utils/analysis-input.js'
 
 const { Types } = mongoose
 
@@ -90,10 +90,7 @@ async function candidates(config, query) {
 }
 
 async function editCandidate(config, id, body) {
-  checkBody(body, ['departmentId', 'isViewed'])
-  if (Object.hasOwn(body, 'isViewed') && typeof body.isViewed !== 'boolean') throw fail('INVALID_INPUT')
   const assigning = Object.hasOwn(body, 'departmentId')
-  if (assigning && body.departmentId !== null) objectId(body.departmentId)
   const account = await accountId(config)
   if (!account) throw fail('NOT_FOUND')
   const match = { _id: objectId(id) }
@@ -115,8 +112,6 @@ async function editCandidate(config, id, body) {
 }
 
 async function rankCandidates(config, body) {
-  checkBody(body, ['role'])
-  if (typeof body.role !== 'string' || !body.role.trim() || body.role.length > 1500) throw fail('INVALID_INPUT')
   if (!config.aiEnabled || !config.aiBackfillApproved) throw fail('AI_PAUSED')
   const account = await accountId(config)
   if (!account) return { ranking: [] }

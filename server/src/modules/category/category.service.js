@@ -2,10 +2,9 @@ import Email from '../mail/email.model.js'
 import MailAnalysis from './mail-analysis.model.js'
 import { accountId } from '../mailbox/mailbox.service.js'
 import { fail, pageOf } from '../../middlewares/api.js'
-import { option, checkBody, pageResults } from '../../utils/analysis-input.js'
+import { option, pageResults } from '../../utils/analysis-input.js'
 import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
-
-const categories = ['resume', 'others']
+import { categoryNames as categories } from './category.validator.js'
 
 function matchMails(account) {
   return [
@@ -58,12 +57,10 @@ async function writeManualCategory(config, emailId, category) {
   }, { upsert: true, returnDocument: 'after', runValidators: true })
 }
 
-async function correctCategory(config, id, body) {
-  checkBody(body, ['category'])
-  if (!categories.includes(body.category)) throw fail('INVALID_INPUT')
+async function correctCategory(config, id, { category }) {
   const analysis = config.aiQueue
-    ? await config.aiQueue.correctCategory(id, body.category)
-    : await writeManualCategory(config, id, body.category)
+    ? await config.aiQueue.correctCategory(id, category)
+    : await writeManualCategory(config, id, category)
   if (!analysis) throw fail('NOT_FOUND')
   return { emailId: String(analysis.emailId), category: analysis.category, status: analysis.status,
     categorySource: analysis.categorySource, needsReview: analysis.needsReview }

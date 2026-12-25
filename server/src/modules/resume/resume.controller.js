@@ -1,4 +1,3 @@
-import { fail } from '../../middlewares/api.js'
 import { createResumeQueue } from './resume-queue.service.js'
 import { aiStatus } from './resume.service.js'
 
@@ -7,11 +6,7 @@ function resumeController(config) {
   return {
     async status(_req, res) { res.json(await aiStatus(config)) },
     async score(_req, res) { res.status(202).json(await queue.scorePreviousTwoMonths()) },
-    async retry(req, res) {
-      if (req.body !== undefined &&
-          (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length)) {
-        throw fail('INVALID_INPUT')
-      }
+    async retry(_req, res) {
       res.status(202).json({ retried: await queue.retryFailed() })
     },
   }

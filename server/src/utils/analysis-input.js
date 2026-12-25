@@ -6,11 +6,6 @@ function option(value, valid) {
   return value
 }
 
-function checkBody(body, allowed) {
-  if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length ||
-      Object.keys(body).some(key => !allowed.includes(key))) throw fail('INVALID_INPUT')
-}
-
 async function pageResults(model, stages, order, page, format) {
   const [result] = await model.aggregate([...stages, { $facet: {
     count: [{ $count: 'total' }],
@@ -18,4 +13,4 @@ async function pageResults(model, stages, order, page, format) {
   } }])
   return { page, total: result?.count[0]?.total || 0, items: (result?.items || []).map(format) }
 }
-export { option, checkBody, pageResults }
+export { option, pageResults }

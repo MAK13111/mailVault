@@ -1,4 +1,3 @@
-import { parseRange } from '../../utils/dates.js'
 import { failureCode, paused } from './sync.service.js'
 import { connectionErrors as errors } from '../../constants/connection-errors.js'
 
@@ -24,16 +23,10 @@ function respond(action, success) {
 
 function syncHandlers(config, sync) {
   return {
-    start: respond(req => {
-      const range = parseRange(req.body)
-      return range ? sync.start(range) : { error: 'INVALID_INPUT' }
-    }, 202),
+    start: respond(req => sync.start(req.validated.body), 202),
     current: respond(sync.current, 200),
     paused: async (_req, res) => res.json(await paused(config)),
-    resume: respond(req => {
-      const { runId } = req.params
-      return /^run_[a-zA-Z0-9_-]{1,80}$/.test(runId) ? sync.start(null, runId) : { error: 'INVALID_INPUT' }
-    }, 202),
+    resume: respond(req => sync.start(null, req.validated.params.runId), 202),
   }
 }
 export { syncHandlers }
