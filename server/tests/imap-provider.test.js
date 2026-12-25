@@ -94,7 +94,7 @@ test('connection limit is distinguished from generic failures', () => {
 
 test('connection limits pause an active run and resume uses its saved folder', { timeout: 8000 }, async t => {
   const { MailAccount, SyncJob } = require('../models')
-  const { syncController } = require('../controllers/sync')
+  const { syncController } = require('../src/modules/sync/sync.service')
   const { setImmediate: tick } = require('node:timers/promises')
   const jobs = []
   const account = { id: 'test-account' }

@@ -1,9 +1,11 @@
-const { Email, SyncJob, Attachment } = require('../models')
-const { bulkHeaderNames, bulkHeaderFields } = require('../src/modules/mail/bulk-headers')
-const { searchRange, inRange } = require('../utils/dates')
-const { openFolder, resolveSentFolder } = require('../src/modules/mailbox/mailbox-imap')
-const { fields, parts, readBody } = require('../src/modules/mail/mail-parser')
-const { missingFiles, saveAttachments, repair, fatal } = require('../src/modules/attachment/attachment-download.service')
+const Email = require('../mail/email.model')
+const Attachment = require('../attachment/attachment.model')
+const SyncJob = require('./sync-job.model')
+const { bulkHeaderNames, bulkHeaderFields } = require('../mail/bulk-headers')
+const { searchRange, inRange } = require('../../../utils/dates')
+const { openFolder, resolveSentFolder } = require('../mailbox/mailbox-imap')
+const { fields, parts, readBody } = require('../mail/mail-parser')
+const { missingFiles, saveAttachments, repair, fatal } = require('../attachment/attachment-download.service')
 
 async function candidates(client, job, identity, root) {
   const uids = await client.search(searchRange(job), { uid: true })

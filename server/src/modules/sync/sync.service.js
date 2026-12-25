@@ -1,11 +1,13 @@
 const { randomUUID } = require('node:crypto')
 const { setTimeout: delay } = require('node:timers/promises')
 const mongoose = require('mongoose')
-const { MailAccount, SyncJob } = require('../models')
-const { checkConnection } = require('../src/modules/status/status.service')
-const { syncFolder } = require('./folder')
-const { mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
-const { createClient, loginError } = require('../src/modules/mailbox/mailbox-imap')
+const MailAccount = require('../mailbox/mail-account.model')
+const SyncJob = require('./sync-job.model')
+const { checkConnection } = require('../status/status.service')
+const { syncFolder } = require('./sync-folder.service')
+const { mailboxFilter, accountId } = require('../mailbox/mailbox.service')
+const { kolkataDate } = require('../../../utils/dates')
+const { createClient, loginError } = require('../mailbox/mailbox-imap')
 
 function failureCode(error) {
   if (error.code === 'SENT_FOLDER_UNAVAILABLE') return error.code
@@ -114,4 +116,25 @@ function syncController(config, services) {
   return { start, current, exclusive }
 }
 
-module.exports = { syncController, recoverRuns, failureCode }
+async function paused(config) {
+  const account = await accountId(config)
+  if (!account) return { items: [] }
+  const ids = await SyncJob.distinct('runId', { accountId: account, status: 'paused' })
+  const jobs = await SyncJob.find({ accountId: account, runId: { $in: ids } }).sort({ startedAt: -1, _id: -1 }).lean()
+  const runs = new Map()
+  for (const job of jobs) {
+    if (!runs.has(job.runId)) runs.set(job.runId, {
+      runId: job.runId, status: 'paused', from: job.dateFrom ? kolkataDate(job.dateFrom) : null,
+      to: job.dateTo ? kolkataDate(job.dateTo) : null, total: 0, processed: 0, failed: 0, errorMessage: ''
+    })
+    const run = runs.get(job.runId)
+    run.total += job.totalFound
+    run.processed += job.processedCount
+    run.failed += job.failedCount
+    if (job.status === 'running') run.status = 'running'
+    if (job.status === 'paused') run.errorMessage ||= job.errorMessage || ''
+  }
+  return { items: Array.from(runs.values()).filter(run => run.status === 'paused') }
+}
+
+module.exports = { syncController, recoverRuns, failureCode, paused }

@@ -10,7 +10,7 @@ const { createBrainer } = require('../utils/brainer')
 const { startAiRetention } = require('../utils/aiRetention')
 const { createQueue } = require('./modules/attachment/extraction-queue.service')
 const { prepareStorage } = require('./modules/attachment/storage.service')
-const { recoverRuns } = require('../controllers/sync')
+const { recoverRuns } = require('./modules/sync/sync.service')
 const { seedDepartments } = require('./modules/department/department.service')
 
 async function start() {

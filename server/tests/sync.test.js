@@ -7,7 +7,7 @@ const { once } = require('node:events')
 const { Readable } = require('node:stream')
 const { setTimeout: wait } = require('node:timers/promises')
 const { createApp } = require('../server')
-const { recoverRuns } = require('../controllers/sync')
+const { recoverRuns } = require('../src/modules/sync/sync.service')
 const { Email, SyncJob, MailAccount } = require('../models')
 
 test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeout: 120000 }, async t => {
@@ -102,16 +102,19 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   }
   const all = { from: null, to: null }
   const today = { from: '2026-12-23', to: '2026-12-23' }
-  assert.equal((await finish()).status, 'idle')
-  await request('', {}, 400)
+  assert.deepEqual(await finish(), { runId: null, status: 'idle', total: 0, processed: 0, failed: 0 })
+  const invalid = { error: { code: 'INVALID_INPUT', message: 'Invalid dates or run ID' } }
+  assert.deepEqual(await request('', {}, 400), invalid)
+  assert.deepEqual(await request('/invalid/resume', {}, 400), invalid)
   auth = 'WRONG_CREDENTIALS'
-  await request('', all, 401)
+  assert.deepEqual(await request('', all, 401), {
+    error: { code: 'WRONG_CREDENTIALS', message: 'Check mailbox address and password' },
+  })
   assert.equal(await MailAccount.countDocuments(), 0)
   auth = 'connected'
   const run = await request('', all, 202)
   const conflict = await request('', all, 409)
-  assert.equal(conflict.error.code, 'SYNC_RUNNING')
-  assert.ok(conflict.error.message)
+  assert.deepEqual(conflict, { error: { code: 'SYNC_RUNNING', message: 'A sync is already running' } })
   const paused = await finish()
   assert.equal(paused.status, 'paused')
   assert.equal(paused.processed, 40)

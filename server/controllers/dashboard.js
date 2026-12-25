@@ -1,4 +1,4 @@
-const { Email, SyncJob } = require('../models')
+const { Email } = require('../models')
 const { accountId } = require('../src/modules/mailbox/mailbox.service')
 const { analysisStats } = require('./analysis')
 const { kolkataDate } = require('../utils/dates')
@@ -87,25 +87,4 @@ async function stats(config, now = new Date()) {
   return result
 }
 
-async function paused(config) {
-  const account = await accountId(config)
-  if (!account) return { items: [] }
-  const ids = await SyncJob.distinct('runId', { accountId: account, status: 'paused' })
-  const jobs = await SyncJob.find({ accountId: account, runId: { $in: ids } }).sort({ startedAt: -1, _id: -1 }).lean()
-  const runs = new Map()
-  for (const job of jobs) {
-    if (!runs.has(job.runId)) runs.set(job.runId, {
-      runId: job.runId, status: 'paused', from: job.dateFrom ? kolkataDate(job.dateFrom) : null,
-      to: job.dateTo ? kolkataDate(job.dateTo) : null, total: 0, processed: 0, failed: 0, errorMessage: ''
-    })
-    const run = runs.get(job.runId)
-    run.total += job.totalFound
-    run.processed += job.processedCount
-    run.failed += job.failedCount
-    if (job.status === 'running') run.status = 'running'
-    if (job.status === 'paused') run.errorMessage ||= job.errorMessage || ''
-  }
-  return { items: Array.from(runs.values()).filter(run => run.status === 'paused') }
-}
-
-module.exports = { stats, paused }
+module.exports = { stats }

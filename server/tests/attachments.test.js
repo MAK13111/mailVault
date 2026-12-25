@@ -8,7 +8,7 @@ const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 const { Email, Attachment, SyncJob } = require('../models')
-const { syncController } = require('../controllers/sync')
+const { syncController } = require('../src/modules/sync/sync.service')
 const { prepareStorage, filePath } = require('../src/modules/attachment/storage.service')
 const { setTimeout: wait } = require('node:timers/promises')
 
