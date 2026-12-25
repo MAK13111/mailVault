@@ -140,3 +140,24 @@ test('connection limits pause an active run and resume uses its saved folder', {
   assert.equal(listCalls, 1)
   assert.deepEqual(opened, ['INBOX', 'Stored Sent', 'Stored Sent', 'Stored Sent'])
 })
+
+test('HTML-only mail is converted to plain text by the installed parser', async () => {
+  const { Readable } = require('node:stream')
+  const { readBody } = require('../utils/mail')
+  const client = {
+    async download(uid, part, options) {
+      assert.equal(uid, '12')
+      assert.equal(part, '2')
+      assert.deepEqual(options, { uid: true })
+      return { content: Readable.from([
+        '<html><body><p>Files &amp; notes</p>' +
+        '<p><a href="https://example.test/archive">Open archive</a></p>' +
+        '<style>.internal { color: red }</style></body></html>',
+      ]) }
+    },
+  }
+  const body = await readBody(client, 12, [{ type: 'text/html', part: '2' }])
+  assert.match(body, /Files & notes/)
+  assert.match(body, /Open archive \[https:\/\/example\.test\/archive\]/)
+  assert.doesNotMatch(body, /<p>|.internal/)
+})
