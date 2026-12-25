@@ -1,4 +1,4 @@
-const { isFreeModel } = require('./selectModel')
+const { isFreeModel } = require('./select-model')
 
 function failure(code) {
   return Object.assign(new Error(code), { code })

@@ -1,5 +1,5 @@
 const { setInterval, clearInterval } = require('node:timers')
-const { AiRequest } = require('../models')
+const AiRequest = require('./ai-request.model')
 const day = 24 * 60 * 60 * 1000
 
 function purgeRawResponses(now = new Date()) {

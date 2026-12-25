@@ -1,5 +1,5 @@
 module.exports = {
-  AiRequest: require('./AiRequest'),
+  AiRequest: require('../src/modules/brainer/ai-request.model'),
   Department: require('../src/modules/department/department.model'),
   MailAnalysis: require('./MailAnalysis'),
   Candidate: require('./Candidate'),

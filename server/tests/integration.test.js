@@ -50,7 +50,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
   await Candidate.create({ sourceKey: 'file_1#2', emailIds: [first.id] })
   await assert.rejects(Candidate.create({ sourceKey: 'file_1' }), duplicate)
 
-  const { purgeRawResponses } = require('../utils/aiRetention')
+  const { purgeRawResponses } = require('../src/modules/brainer/ai-retention.service')
   const request = {
     task: 'rank_resumes', emailId: first.id, modelId: 'fixture:free', promptVersion: '1',
     inputHash: 'fixture', attempt: 1, status: 'success', output: { category: 'others' }, rawResponse: 'fixture',
@@ -94,7 +94,7 @@ test('failed login leaves every MongoDB collection unchanged', async t => {
 })
 
 test('Brainer persists a fake OpenRouter response and reuses validated output', async t => {
-  const { createBrainer } = require('../utils/brainer')
+  const { createBrainer } = require('../src/modules/brainer/brainer.service')
   const { AiRequest } = models
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
   t.after(async () => { await mongoose.disconnect(); await db.stop() })

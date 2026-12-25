@@ -1,11 +1,11 @@
 const { createHash } = require('node:crypto')
 const { setInterval, clearInterval } = require('node:timers')
 const { setTimeout: sleep } = require('node:timers/promises')
-const { AiRequest } = require('../../models')
-const { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } = require('./prompts')
+const AiRequest = require('./ai-request.model')
+const { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } = require('../../../utils/brainer/prompts')
 const { resumeInput } = require('./mask')
-const { parseResume, parseRanking } = require('./resumeOutput')
-const { isFreeModel, selectModels } = require('./selectModel')
+const { parseResume, parseRanking } = require('./resume-output')
+const { isFreeModel, selectModels } = require('./select-model')
 const { createOpenRouter, failure } = require('./openrouter')
 
 const tasks = new Map([

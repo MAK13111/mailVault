@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { createBrainer } = require('../utils/brainer')
+const { createBrainer } = require('../src/modules/brainer/brainer.service')
 const { readConfig } = require('../config/env')
 
 const emailId = '0123456789abcdef01234567'
@@ -120,6 +120,7 @@ test('startup ranks only eligible free models, refreshes in six hours and keeps 
   assert.deepEqual(body.response_format, { type: 'json_object' })
   assert.equal(body.provider.data_collection, 'allow')
   assert.equal(body.provider.require_parameters, true)
+  assert.deepEqual(body.provider.max_price, { prompt: 0, completion: 0, request: 0 })
   h.setCatalog(null)
   await h.activeTimer().fn()
   assert.equal((await rank(h.brainer, 'Network changed')).modelId, eligible.id)
@@ -231,6 +232,15 @@ test('resume document requests send masked text and company context without mail
   await h.brainer.run(second)
   assert.deepEqual(h.rows.map(row => row.fileId), ['file_a', 'file_b'])
   assert.equal(h.calls.filter(call => call.body).length, 2)
+})
+
+test('a resume request without attachment identity does not call a model or consume a request', async () => {
+  const h = harness()
+  await h.brainer.start()
+  await assert.rejects(h.brainer.run({ task: 'analyze_resume_document', emailId,
+    context: { text: 'Synthetic resume fixture' } }), { code: 'ATTACHMENT_REQUIRED' })
+  assert.equal(h.calls.filter(call => call.body).length, 0)
+  assert.deepEqual(h.rows, [])
 })
 
 test('consecutive AI requests contain only the current prompt and input', async () => {

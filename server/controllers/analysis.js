@@ -5,7 +5,7 @@ const { fail, pageOf } = require('../middleware/api')
 const { kolkataDate, currentAndPreviousCalendarMonth, previousCalendarMonth, parseRange } = require('../utils/dates')
 
 const { RESUME_VERSION } = require('../utils/brainer/prompts')
-const { mask } = require('../utils/brainer/mask')
+const { mask } = require('../src/modules/brainer/mask')
 
 const categories = ['resume', 'others']
 const priorities = ['view_first', 'worth_a_look', 'low', 'not_rated']
