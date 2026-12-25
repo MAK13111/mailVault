@@ -1,7 +1,8 @@
 const express = require('express')
 const cors = require('cors')
 const syncRoutes = require('./modules/sync/sync.routes')
-const libraryRoutes = require('../routes/library')
+const dashboardRoutes = require('./modules/dashboard/dashboard.routes')
+const { analysisStats } = require('../controllers/analysis')
 const { handleError, sendError } = require('../middleware/api')
 const { syncController } = require('./modules/sync/sync.service')
 const statusRoutes = require('./modules/status/status.routes')
@@ -26,7 +27,7 @@ function createApp(origin, config = {}, services) {
   app.use('/api/sync', syncRoutes(config, sync))
   app.use('/api', mailRoutes(config))
   app.use('/api', attachmentRoutes(config, services, sync.exclusive))
-  app.use('/api', libraryRoutes(config))
+  app.use('/api', dashboardRoutes(config, analysisStats))
   app.use('/api', (req, res) => sendError(res, 'NOT_FOUND'))
   app.use(handleError)
   return app
