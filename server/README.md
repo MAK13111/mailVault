@@ -1,22 +1,29 @@
 # Auto Mail Reader server
 
-M1 sets up the local Express listener and MongoDB collections. M2 adds GET /api/status.
+MailVault archives IMAP mail read-only, extracts text from supported attachments, and serves the saved archive and resume analysis through Express. The backend uses JavaScript ES modules, MongoDB, and Mongoose.
+
+## Backend layout
+
+- `src/app.js` constructs the Express app. `src/server.js` connects to MongoDB, recovers queues, and starts the listener. `server.js` remains the `npm start` entry point.
+- `src/modules/` groups routes, validation, services, and models by feature. `src/config/`, `src/middlewares/`, and `src/utils/` contain shared code.
+- `utils/brainer/prompts.js` holds versioned prompts at the project-defined path. Brainer implementation is in `src/modules/brainer/`.
+- `tests/` contains the original characterization and acceptance suite. `tests/contracts/` contains the Vitest and Supertest HTTP checks. [progress.md](../progress.md) records the migration and verification.
 
 ## Local setup
 
-1. Use Node.js 26 LTS. Run all commands from the server directory.
-2. Run `npm ci`. Until ImapFlow is in the lockfile, run `npm run setup:mail` once with npm registry access. This adds the pinned dependency to package.json and package-lock.json. Retain both changes for CI. If .env is absent, copy .env.example to .env. Keep existing secrets private.
+1. Use Node.js 26 to match CI. Run these commands from the `server/` directory.
+2. Run `npm ci`. If `.env` is absent, copy `.env.example` to `.env` and fill in local values.
 3. Set MONGODB_URI to an Atlas URI with a database name. Allow the computer's IP and grant the application user permission to read, write and create indexes in this database. TLS is enabled.
 4. Set IMAP_HOST=imap.hostinger.com, IMAP_PORT=993, MAIL_USER and MAIL_PASSWORD locally. Use the full Hostinger mailbox address and its mailbox password. The status endpoint checks the configured IMAP login over TLS.
-5. Run `npm start`. The server waits for MongoDB and indexes before listening. HOST defaults to 127.0.0.1 and PORT defaults to 5000. For Render, use HOST=0.0.0.0 and the platform-provided PORT. Protect the mail API with access control before exposing it. FRONTEND_ORIGIN must match the browser origin exactly.
+5. Run `npm start`. The server waits for MongoDB and indexes before listening. `HOST` defaults to `127.0.0.1` and `PORT` defaults to `5000`. `FRONTEND_ORIGIN` must match the browser origin exactly.
 
 Storage paths resolve relative to server/. OCR_ENABLED and SYNC_SENT_ENABLED default to true.
 
 ## Pull request checks
 
-Run `npm ci`, `npm run lint`, `npm run test:unit`, `npm run test:integration` and `npm audit`. Fail the job on any nonzero exit. Run `npm test` for both test suites together.
+Run `npm ci`, `npm run lint`, and `npm test`. `npm test` runs the Node characterization and integration suite followed by the Vitest HTTP contracts. Run `npm run test:contracts` for the fake-service HTTP checks on their own. CI also runs the loopback IMAP and native reader checks, the dedicated OCR acceptance test, the rollback test, and the dependency audit.
 
-Tests require no .env or production credentials. Integration tests start a disposable MongoDB process on loopback. Allow the initial MongoDB binary download or set MONGOMS_SYSTEM_BINARY to an installed mongod executable. CI should cache the binary between runs. The M9 local test run cached MongoDB 8.3.16 under server/node_modules/.cache/mongodb-binaries. To reuse that cache in PowerShell from the project root, set `$env:MONGOMS_DOWNLOAD_DIR = Join-Path (Get-Location) "server/node_modules/.cache/mongodb-binaries"` before running `npm --prefix server test`. No Docker service is required.
+Tests use synthetic mail, fake AI responses, and disposable MongoDB on loopback. Allow the first MongoDB binary download, set `MONGOMS_DOWNLOAD_DIR` to a writable cache, or set `MONGOMS_SYSTEM_BINARY` to an installed `mongod` executable. From the project root, run `npm --prefix server test`.
 
 ## Check connection status
 
@@ -84,7 +91,7 @@ This operation is irreversible and spans disk and MongoDB. If interrupted, resol
 
 ## M7 acceptance and performance
 
-Run npm run test:acceptance for API scenarios with simulated mail and local MongoDB. This includes the 40-of-100 disconnect test. Without installed readers the default run explicitly skips AC5. npm run test:acceptance:real makes the mixed PDF pass through the real worker and the attachment API. It checks for the scanned phrase and records elapsed time including worker startup and one OCR page. npm run test:imap uses an isolated loopback IMAP server with synthetic flags and no credentials. npm run test:readers tests the native document libraries directly.
+Run `npm run test:acceptance` for API scenarios with simulated mail and disposable MongoDB, including disconnecting after 40 of 100 messages. Run `npm run test:acceptance:real` for the separate OCR case through the native worker and attachment API. `npm run test:imap` checks read-only behavior against a synthetic loopback server, and `npm run test:readers` checks the native document libraries directly.
 
 The performance run imports 100 attachment-free messages after Today, then checks 20 requests per list with 126 messages, 26 attachment references and 25 rows per response. The limits are 60 messages per minute, every sampled list under 500 ms and one scanned page under 15 seconds. These measurements include local API work. IMAP server and Atlas latency must be measured separately on the deployment computer.
 
@@ -94,7 +101,7 @@ For the live check use a dedicated IMAP server test mailbox and a separate datab
 
 The Mail reader workflow checks pull requests, main/master pushes, v-prefixed tags and manual runs. It uses no application secrets. The runner installs locked packages, resolves any deferred mail and reader packages with the pinned setup commands and repeats npm ci. Keep the completed lockfile and package.json together in source control after the first network-enabled setup. Until then, transitive versions may vary between runs. Each release includes the exact lockfile from its own verified job.
 
-Require the Backend verification check in the default branch ruleset. Verify the rule using a disposable PR with a deliberately failing assertion, then remove that assertion and rerun the same PR. Record both run links in prograss.md. An Actions workflow alone cannot enforce branch protection. The frontend build runs once client/index.html or its package lock exists. No frontend build is claimed for the current scaffold.
+Require the Backend verification check in the default branch ruleset. Verify the rule using a disposable PR with a deliberately failing assertion, then remove that assertion and rerun the same PR. Record both run links in [progress.md](../progress.md). The workflow also runs frontend verification when its client files are present.
 
 ### Deploy on the local computer
 

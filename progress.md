@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Feature moves, ESM, and request-boundary validation have passed verification. The final full-suite and release checks are in progress.
+**Status:** Step 2 complete on `refactor/backend-feature-modules`. The feature moves, ESM conversion, request validators, full backend suite, and release checks passed.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -78,19 +78,19 @@ Paths below are relative to `server/`. Multiple destination files mean a mixed s
 | --- | --- |
 | `server.js` | `src/app.js` for Express setup, `src/server.js` for lifecycle. Preserve the existing start command and check all script callers. |
 | `config/env.js`, `config/connection.db.js` | `src/config/env.js`, `src/config/db.js`. Preserve the server-root .env and Storage resolution. |
-| `middleware/api.js` | `src/middlewares/error.middleware.js`, `src/middlewares/validate.middleware.js`, and `src/utils/api-error.js` for shared behavior. Route-specific rules stay with their feature. |
-| `routes/status.js`, `controllers/status.js`, `utils/connectivity.js` | `src/modules/status/status.routes.js`, `status.controller.js`, `status.service.js`. |
+| `middleware/api.js` | `src/middlewares/api.js` for the existing error and pagination behavior, and `src/middlewares/validate.js` for request validation. Route-specific validators stay with their feature. |
+| `routes/status.js`, `controllers/status.js`, `utils/connectivity.js` | `src/modules/status/status.routes.js`, `status.controller.js`, `status.service.js`, and `connectivity.js`. Shared connection error messages are in `src/constants/connection-errors.js`. |
 | `routes/sync.js`, paused route from `routes/library.js`, `controllers/sync.js`, `controllers/folder.js`, paused query from `controllers/dashboard.js` | `src/modules/sync/sync.routes.js`, `sync.controller.js`, `sync.service.js`, `sync-folder.service.js`, `sync.validator.js`. |
 | `utils/imap.js`, IMAP transport helpers from `utils/mail.js` | `src/modules/mailbox/mailbox.service.js` and `mailbox-imap.js`, called by status, sync, and attachment services. |
-| `models/index.js` | Split its schemas into `src/modules/mailbox/mail-account.model.js`, `src/modules/sync/sync-job.model.js`, `src/modules/mail/email.model.js`, and `src/modules/attachment/{attachment,extracted-content}.model.js`. Update imports and model registration explicitly. |
+| `models/index.js` | Split its schemas into `src/modules/mailbox/mail-account.model.js`, `src/modules/sync/sync-job.model.js`, `src/modules/mail/email.model.js`, and `src/modules/attachment/{attachment,extracted-content}.model.js`. Model registration is in `src/config/models.js`. |
 | Mail routes and functions in `routes/library.js`, `controllers/library.js` | `src/modules/mail/mail.routes.js`, `mail.controller.js`, `mail.service.js`, `mail.validator.js`. Mailbox identity helpers go to `src/modules/mailbox/mailbox.service.js`. |
 | Mail parsing in `utils/mail.js`, `utils/bulkHeaders.js`, `utils/headerBackfill.js` | `src/modules/mail/mail-parser.js`, `bulk-headers.js`, `header-backfill.service.js`. |
 | Attachment and file routes and functions in `routes/library.js`, `controllers/library.js`, plus `controllers/attachments.js`, `controllers/retry.js` | `src/modules/attachment/attachment.routes.js`, `attachment.controller.js`, `attachment.service.js`, `attachment-retry.service.js`, `attachment.validator.js`. Inject the existing sync exclusivity function from the app composition layer. |
-| `utils/storage.js`, `utils/extract.js`, `utils/extractionQueue.js` | `src/modules/attachment/storage.js`, `extract.js`, `extraction-queue.service.js`. Preserve the child worker, fixtures, and OCR language-data resolution. |
+| `utils/storage.js`, `utils/extract.js`, `utils/extractionQueue.js` | `src/modules/attachment/storage.service.js`, `extract.js`, `extraction-queue.service.js`. Shared document metadata parsing is in `src/utils/document-info.js`. The child worker, fixtures, and OCR language-data resolution are preserved. |
 | Stats route in `routes/library.js`, stats from `controllers/dashboard.js`, aggregation from `controllers/analysis.js` | `src/modules/dashboard/dashboard.routes.js`, `dashboard.controller.js`, `dashboard.service.js`; call feature services for analysis summaries. |
 | `routes/departments.js`, `controllers/departments.js`, `models/Department.js`, `utils/department.js` | `src/modules/department/department.routes.js`, `department.controller.js`, `department.service.js`, `department.validator.js`, `department.model.js`. |
 | Category routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/MailAnalysis.js` | `src/modules/category/category.routes.js`, `category.controller.js`, `category.service.js`, `category.validator.js`, `mail-analysis.model.js`. |
-| Candidate routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/Candidate.js`, `utils/resumePriority.js` | `src/modules/candidate/candidate.routes.js`, `candidate.controller.js`, `candidate.service.js`, `candidate.validator.js`, `candidate.model.js`. |
+| Candidate routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/Candidate.js`, `utils/resumePriority.js` | `src/modules/candidate/` contains routes, controller, service, body and query validators, model, and `candidate-priority.service.js`. |
 | AI status, score, and retry routes in `routes/analysis.js`, AI status from `controllers/analysis.js`, `utils/{resumeQueue,resumeScreen,rules}.js`, `models/ResumeDocument.js` | `src/modules/resume/resume.routes.js`, `resume.controller.js`, `resume.service.js`, `resume-queue.service.js`, `resume-screen.js`, `rules.js`, `resume-document.model.js`. Keep rule exports until their usage is agreed. |
 | `utils/brainer/{index,selectModel,openrouter,mask,resumeOutput}.js`, `models/AiRequest.js`, `utils/aiRetention.js` | `src/modules/brainer/brainer.service.js`, `select-model.js`, `openrouter.js`, `mask.js`, `resume-output.js`, `ai-request.model.js`, `ai-retention.service.js`. |
 | `utils/brainer/prompts.js` | Keep its explicitly requested path until the owner approves moving it to `src/modules/brainer/prompts.js`. |
@@ -136,6 +136,20 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Added Zod validation for mutation bodies, sync parameters, IDs, and page numbers while preserving error codes and messages. Added four Vitest/Supertest contracts to the existing test and CI runs. Lint, all four contract checks, and 14 focused Node checks passed across sync, API, departments, and the resume pipeline.
 - Moved mail, attachment, category, and candidate list parsing to request validators and added route-level validation for raw file IDs. Lint, four Vitest contracts, and nine focused API and resume checks passed with the original filters, error messages, and pagination.
 
+### Final backend verification
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix server run lint` | Passed. |
+| `npm --prefix server test` | 75 Node tests passed, with one OCR case delegated to the separate acceptance runner. All four Vitest/Supertest contracts passed. |
+| `npm --prefix server run test:acceptance:real` | Eight checks passed, including a scanned page through the real OCR worker and attachment API. |
+| `npm --prefix server run test:imap` and `npm --prefix server run test:readers` | One read-only loopback IMAP check and two native document reader checks passed. |
+| Startup and release tests | The packaged entry loaded and kept `.env` and `Storage/` outside the release. The release fixture also verified the startup error for missing configuration. |
+| Source and dependency checks | The 23 original method/URL pairs and one-way imports across 11 modules were verified. `npm ls --depth=0` passed. |
+| Clean lockfile installation and preflight | `npm ci --offline --ignore-scripts` installed all dependencies in an isolated directory. Preflight passed with synthetic settings and a writable temporary storage directory. |
+
+All local database checks used disposable MongoDB. Mailbox and AI provider tests used fixtures. Live mailbox, OpenRouter, and deployed CI verification were outside these checks.
+
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
 - [x] Move status and its connectivity checks.
@@ -155,7 +169,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - [x] Convert backend source, startup, commands, and the original suite to ESM.
 - [x] Adopt Zod and run API contract tests with Vitest and Supertest. Preserve the original characterization suite and wire the new checks into CI.
 - [x] Move existing list-query validation to the request boundary, preserving filter and pagination behavior.
-- [ ] Verify maintenance commands, app startup paths, release, backend lint, and the full synthetic test suite. Update README, CI, and this log.
+- [x] Verify maintenance commands, app startup paths, release, backend lint, and the full synthetic test suite. Update README, CI, and this log.
 
 ## Questions for approval
 
