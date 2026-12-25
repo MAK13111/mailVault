@@ -15,7 +15,7 @@ import { isResume } from '../src/modules/resume/resume-screen.js'
 import { parseResume, parseRanking } from '../src/modules/brainer/resume-output.js'
 import { candidates, rankCandidates } from '../src/modules/candidate/candidate.service.js'
 import { analysisStats } from '../src/modules/dashboard/dashboard-analysis.service.js'
-import { RESUME_VERSION } from '../utils/brainer/prompts.js'
+import { RESUME_VERSION } from '../src/modules/brainer/prompts.js'
 
 const { MongoMemoryServer } = mongoMemoryServer
 

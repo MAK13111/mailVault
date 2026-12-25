@@ -47,6 +47,7 @@ test('a release includes a loadable server entry and excludes private workspace 
   assert.equal(manifest.revision, revision)
   assert.ok(manifest.hashes['server.js'])
   assert.ok(manifest.hashes['.env.example'])
+  assert.ok(manifest.hashes['src/modules/brainer/prompts.js'])
   assert.equal(manifest.hashes['.env'], undefined)
   assert.equal((await fs.readdir(artifact)).includes('Storage'), false)
   await fs.symlink(path.join(serverRoot, 'node_modules'), path.join(artifact, 'node_modules'), 'junction')

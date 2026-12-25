@@ -3,7 +3,7 @@ import Candidate from '../candidate/candidate.model.js'
 import Email from '../mail/email.model.js'
 import MailAccount from '../mailbox/mail-account.model.js'
 import MailAnalysis from '../category/mail-analysis.model.js'
-import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { RESUME_VERSION } from '../brainer/prompts.js'
 
 async function resetLegacyAi(apply) {
   const legacy = { analysisVersion: { $ne: RESUME_VERSION } }

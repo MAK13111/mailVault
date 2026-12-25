@@ -31,8 +31,7 @@ async function build() {
   const target = path.join(import.meta.dirname, 'dist', revision)
   await fs.mkdir(path.dirname(target), { recursive: true })
   await fs.mkdir(target)
-  const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js',
-    'utils/brainer/prompts.js']
+  const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js']
   files.push(...await sourceFiles('src'))
   const hashes = {}
   for (const name of files) {

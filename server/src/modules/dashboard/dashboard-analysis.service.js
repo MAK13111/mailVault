@@ -3,7 +3,7 @@ import { visibleCandidates, withDepartment, priorities } from '../candidate/cand
 import { categories, mailStats } from '../category/category.service.js'
 import { aiStatus, scoringRun, statusScope } from '../resume/resume.service.js'
 import { kolkataDate } from '../../utils/dates.js'
-import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { RESUME_VERSION } from '../brainer/prompts.js'
 
 const day = 86400000
 

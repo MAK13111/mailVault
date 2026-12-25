@@ -5,7 +5,7 @@ import { matchMails } from '../category/category.service.js'
 import { mask } from '../brainer/mask.js'
 import { fail } from '../../middlewares/api.js'
 import { currentAndPreviousCalendarMonth } from '../../utils/dates.js'
-import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { RESUME_VERSION } from '../brainer/prompts.js'
 import { pageResults } from '../../utils/analysis-input.js'
 import { candidateQuery, objectId, priorities } from './candidate-query.validator.js'
 

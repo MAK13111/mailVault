@@ -3,7 +3,7 @@ import MailAnalysis from './mail-analysis.model.js'
 import { accountId } from '../mailbox/mailbox.service.js'
 import { fail } from '../../middlewares/api.js'
 import { pageResults } from '../../utils/analysis-input.js'
-import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { RESUME_VERSION } from '../brainer/prompts.js'
 import { categoryNames as categories } from './category.validator.js'
 
 function matchMails(account) {

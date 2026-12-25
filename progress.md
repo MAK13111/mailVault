@@ -93,7 +93,7 @@ Paths below are relative to `server/`. Multiple destination files mean a mixed s
 | Candidate routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/Candidate.js`, `utils/resumePriority.js` | `src/modules/candidate/` contains routes, controller, service, body and query validators, model, and `candidate-priority.service.js`. |
 | AI status, score, and retry routes in `routes/analysis.js`, AI status from `controllers/analysis.js`, `utils/{resumeQueue,resumeScreen,rules}.js`, `models/ResumeDocument.js` | `src/modules/resume/resume.routes.js`, `resume.controller.js`, `resume.service.js`, `resume-queue.service.js`, `resume-screen.js`, `rules.js`, `resume-document.model.js`. Keep rule exports until their usage is agreed. |
 | `utils/brainer/{index,selectModel,openrouter,mask,resumeOutput}.js`, `models/AiRequest.js`, `utils/aiRetention.js` | `src/modules/brainer/brainer.service.js`, `select-model.js`, `openrouter.js`, `mask.js`, `resume-output.js`, `ai-request.model.js`, `ai-retention.service.js`. |
-| `utils/brainer/prompts.js` | Keep its explicitly requested path until the owner approves moving it to `src/modules/brainer/prompts.js`. |
+| `utils/brainer/prompts.js` | `src/modules/brainer/prompts.js`, moved with the owner's approval. |
 | `utils/{resetLegacyAi,pruneAiSchema}.js` | `src/modules/resume/reset-legacy-ai.service.js`, `prune-ai-schema.service.js`. Retain CLI entry points. |
 | `utils/dates.js` | `src/utils/dates.js`, shared by mail, sync, dashboard, and resume. |
 | `cleanup.js`, `backfill-headers.js`, `ai-reset-legacy.js`, `smoke.js`, `preflight.js`, `release.js` | Retain their paths and npm commands. Update internal imports and release packaging as required. Use disposable fixtures to test any data-changing script. |
@@ -127,7 +127,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Moved sync routes, job model, folder logic, and paused-run queries into `src/modules/sync/`. The pre-move fixture passed with exact idle, invalid request, and conflict responses. The first post-move run found an old test import. After replacing old sync imports, lint and 15 focused checks passed, including the 40-of-100 resume scenario, paused runs, IMAP provider behavior, and attachment recovery.
 - Moved attachment retry into the attachment module and injected the existing sync lock from app setup. The pre-move contract test passed for both retry response variants. Lint and seven checks passed after the move, covering retry, storage, sync recovery, and release startup.
 - Moved `/api/stats` into its dashboard module. Four UI API checks passed before the move with added assertions for empty stats and disabled AI. Lint and eight checks passed afterward, covering both phases' stats, UI API behavior, and release startup.
-- Moved Brainer's provider, model selection, masking, validation, AI request model, and retention into `src/modules/brainer/`. Prompts stay at `server/utils/brainer/prompts.js`. Eleven fake-provider and retention checks passed before moving. Afterward, lint and the focused tests passed. The parallel run hit a disposable MongoDB launch timeout in the resume suite, which then passed in isolation.
+- Moved Brainer's provider, model selection, masking, validation, AI request model, and retention into `src/modules/brainer/`. That milestone kept prompts at their original path. Eleven fake-provider and retention checks passed before moving. Afterward, lint and the focused tests passed. The parallel run hit a disposable MongoDB launch timeout in the resume suite, which then passed in isolation.
 - Moved category queries, corrections, and the MailAnalysis model into `src/modules/category/`. The pre-move Phase 2 suite passed with exact manual correction responses and persistence assertions. Lint and six Phase 2, resume, and startup checks passed after the move.
 - Moved candidate list, edits, ranking, priority logic, and the Candidate model into `src/modules/candidate/`. Four pre-move tests passed with added ranking gate and candidate response assertions. Lint and seven focused tests passed afterward, covering both phases' AI boundaries, candidate edits and filters, and fake ranking.
 - Moved resume screening, scoring, retry, status, and legacy maintenance helpers into `src/modules/resume/`. Dashboard analysis now uses the category, candidate, and resume services directly. Four pre-move checks passed with exact disabled-scoring and invalid-retry responses. Lint and all 10 focused checks passed after the move. The scoring and ranking windows were preserved.
@@ -149,6 +149,10 @@ The owner approved Step 2. For each feature, write and run characterization test
 | Clean lockfile installation and preflight | `npm ci --offline --ignore-scripts` installed all dependencies in an isolated directory. Preflight passed with synthetic settings and a writable temporary storage directory. |
 
 All local database checks used disposable MongoDB. Mailbox and AI provider tests used fixtures. Live mailbox, OpenRouter, and deployed CI verification were outside these checks.
+
+### Brainer prompt relocation
+
+- Moved the unchanged prompt file into `src/modules/brainer/` on the owner's request. Updated imports and release packaging, and removed the empty `server/utils/brainer/` directory. ESLint and all 14 focused Brainer, resume pipeline, and startup/release tests passed.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
@@ -174,7 +178,7 @@ All local database checks used disposable MongoDB. Mailbox and AI provider tests
 ## Questions for approval
 
 1. The owner approved starting Step 2. Preserve `/api`, request and response formats, and database fields. Keep the remaining decisions open.
-2. May `server/utils/brainer/prompts.js` move with Brainer, or should it stay at the explicitly specified path?
+2. The owner approved moving `prompts.js` into the Brainer module and removing its old directory.
 3. For a later behavior-fix commit, should manual resume scoring also be limited to the previous Kolkata month? Should on-demand ranking keep both months of saved profiles?
 4. Is the app intended to remain loopback-only? Should an explicit bind check, origin check for changes, or request limits be planned as separate fixes? They can affect existing callers.
 5. Can you identify the current Phase 2 acceptance document, and is a local MongoDB test binary available? The full baseline needs the binary or permission to download it.
