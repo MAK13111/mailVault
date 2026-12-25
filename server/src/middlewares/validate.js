@@ -11,3 +11,10 @@ function validate(schema, source, message) {
 
 export const validateBody = (schema, message) => validate(schema, 'body', message)
 export const validateParams = (schema, message) => validate(schema, 'params', message)
+
+export function validateQuery(parse) {
+  return (req, _res, next) => {
+    req.validated = { ...req.validated, query: parse(req.query) }
+    next()
+  }
+}

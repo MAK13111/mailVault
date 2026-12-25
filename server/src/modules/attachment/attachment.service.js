@@ -4,7 +4,7 @@ import Email from '../mail/email.model.js'
 import Attachment from './attachment.model.js'
 import ExtractedContent from './extracted-content.model.js'
 import { accountId } from '../mailbox/mailbox.service.js'
-import { fail, pageOf } from '../../middlewares/api.js'
+import { fail } from '../../middlewares/api.js'
 import { publicRecord } from '../../utils/public-record.js'
 import { filePath, storagePath } from './storage.service.js'
 
@@ -18,8 +18,7 @@ const mailAttachmentRecords = {
   },
 }
 
-async function attachments(config, query) {
-  const page = pageOf(query)
+async function attachments(config, page) {
   const account = await accountId(config)
   if (!account) return { page, total: 0, items: [] }
   const [result] = await Email.aggregate([
@@ -73,7 +72,6 @@ async function checkedPath(root, part) {
 }
 
 async function rawFile(config, fileId, res) {
-  if (!/^file_[a-f0-9]{64}$/.test(fileId)) throw fail('INVALID_INPUT', 'Invalid file ID')
   const account = await accountId(config)
   const parts = await Attachment.find({ fileId, downloadStatus: 'done' }).select('emailId extension sizeBytes fileId').lean()
   if (!parts.length || !account || !await Email.exists({ accountId: account, _id: { $in: parts.map(p => p.emailId) } })) {

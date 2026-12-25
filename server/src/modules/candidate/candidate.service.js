@@ -1,23 +1,13 @@
-import mongoose from 'mongoose'
 import Candidate from './candidate.model.js'
 import Department from '../department/department.model.js'
 import { accountId } from '../mailbox/mailbox.service.js'
 import { matchMails } from '../category/category.service.js'
 import { mask } from '../brainer/mask.js'
-import { fail, pageOf } from '../../middlewares/api.js'
-import { parseRange, currentAndPreviousCalendarMonth } from '../../utils/dates.js'
+import { fail } from '../../middlewares/api.js'
+import { currentAndPreviousCalendarMonth } from '../../utils/dates.js'
 import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
-import { option, pageResults } from '../../utils/analysis-input.js'
-
-const { Types } = mongoose
-
-const priorities = ['view_first', 'worth_a_look', 'low', 'not_rated']
-const workModes = ['onsite', 'hybrid', 'remote', 'not_stated']
-
-function objectId(value) {
-  if (typeof value !== 'string' || !/^[a-f0-9]{24}$/i.test(value)) throw fail('INVALID_INPUT')
-  return new Types.ObjectId(value)
-}
+import { pageResults } from '../../utils/analysis-input.js'
+import { candidateQuery, objectId, priorities } from './candidate-query.validator.js'
 
 function visibleCandidates(account, filter = {}, receivedAt) {
   return [
@@ -50,42 +40,15 @@ function candidateRecord(row) {
     department: department ? { id: String(department._id), name: department.name, isActive: department.isActive } : null }
 }
 
-function receivedRange({ from, to }) {
-  const start = from === undefined ? null : parseRange({ from, to: from })
-  const end = to === undefined ? null : parseRange({ from: to, to })
-  if ((from !== undefined && !start?.dateFrom) || (to !== undefined && !end?.dateTo) ||
-    (start && end && start.dateFrom > end.dateTo)) throw fail('INVALID_INPUT', 'Choose a valid received date range')
-  return start || end ? { ...(start && { $gte: start.dateFrom }), ...(end && { $lte: end.dateTo }) } : undefined
+function candidates(config, query) {
+  return findCandidates(config, candidateQuery(query))
 }
 
-async function candidates(config, query) {
-  const page = pageOf(query, ['page', 'department', 'priority', 'workMode', 'sort', 'skill', 'minScore', 'from', 'to'])
-  const priority = option(query.priority, priorities)
-  const workMode = option(query.workMode, workModes)
-  if (query.sort !== undefined && !['rating', 'recent'].includes(query.sort)) throw fail('INVALID_INPUT')
-  const receivedAt = receivedRange(query)
-  const filter = config.resumeOnly ? { analysisVersion: RESUME_VERSION } : {}
-  if (query.skill !== undefined) {
-    if (typeof query.skill !== 'string' || !query.skill.trim() || query.skill.length > 100) throw fail('INVALID_INPUT')
-    const text = query.skill.trim()
-    const literal = new RegExp(text.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'), 'i')
-    filter.skills = literal
-  }
-  if (query.minScore !== undefined) {
-    const value = Number(query.minScore)
-    if (typeof query.minScore !== 'string' || String(value) !== query.minScore ||
-      !Number.isInteger(value) || value < 1 || value > 100) throw fail('INVALID_INPUT')
-    filter['resumeProfile.overallScore'] = { $gte: value }
-  }
-  if (priority) filter.priority = priority
-  if (workMode) filter.workMode = workMode
-  if (query.department !== undefined && query.department !== 'all') {
-    filter.departmentId = query.department === 'unassigned' ? null : objectId(query.department)
-  }
+async function findCandidates(config, { page, order, filter, receivedAt }) {
   const account = await accountId(config)
   if (!account) return { page, total: 0, items: [] }
-  const order = query.sort === 'recent' ? { receivedAt: -1, _id: -1 } : { 'resumeProfile.overallScore': -1, receivedAt: -1, _id: -1 }
-  return pageResults(Candidate, [...visibleCandidates(account, filter, receivedAt), ...withDepartment(),
+  const scope = config.resumeOnly ? { analysisVersion: RESUME_VERSION, ...filter } : filter
+  return pageResults(Candidate, [...visibleCandidates(account, scope, receivedAt), ...withDepartment(),
     { $unset: ['__v', 'sourceKey'] }], order, page, candidateRecord)
 }
 
@@ -139,4 +102,4 @@ async function rankCandidates(config, body) {
   }
   return { ranking: result.output.ranking.map(row => ({ ...row, name: people.get(row.id) ?? null })) }
 }
-export { candidates, editCandidate, rankCandidates, visibleCandidates, withDepartment, priorities }
+export { candidates, findCandidates, editCandidate, rankCandidates, visibleCandidates, withDepartment, priorities }

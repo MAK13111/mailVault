@@ -1,8 +1,9 @@
 import express from 'express'
 import { validId } from '../../middlewares/api.js'
-import { validateBody } from '../../middlewares/validate.js'
+import { validateBody, validateQuery } from '../../middlewares/validate.js'
 import { candidateController } from './candidate.controller.js'
 import { candidateEdit, candidateRank } from './candidate.validator.js'
+import { candidateQuery } from './candidate-query.validator.js'
 
 const { Router } = express
 
@@ -11,7 +12,7 @@ export default function candidateRoutes(config) {
   const { list, edit, rank } = candidateController(config)
   router.param('id', validId)
   router.post('/candidates/rank', validateBody(candidateRank), rank)
-  router.get('/candidates', list)
+  router.get('/candidates', validateQuery(candidateQuery), list)
   router.patch('/candidates/:id', validateBody(candidateEdit), edit)
   return router
 }

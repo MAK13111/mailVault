@@ -1,8 +1,8 @@
 import Email from '../mail/email.model.js'
 import MailAnalysis from './mail-analysis.model.js'
 import { accountId } from '../mailbox/mailbox.service.js'
-import { fail, pageOf } from '../../middlewares/api.js'
-import { option, pageResults } from '../../utils/analysis-input.js'
+import { fail } from '../../middlewares/api.js'
+import { pageResults } from '../../utils/analysis-input.js'
 import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
 import { categoryNames as categories } from './category.validator.js'
 
@@ -26,18 +26,13 @@ function matchMails(account) {
   ]
 }
 
-async function categorized(config, query) {
-  const page = pageOf(query, ['page', 'category', 'needsReview', 'q'])
-  const category = option(query.category, categories)
-  const review = query.needsReview
-  if (review !== undefined && !['true', 'false'].includes(review)) throw fail('INVALID_INPUT')
-  if (query.q !== undefined && typeof query.q !== 'string') throw fail('INVALID_INPUT')
+async function categorized(config, { page, category, review, q }) {
   const account = await accountId(config)
   if (!account) return { page, total: 0, items: [] }
   const filter = { 'analysis.category': category ?? { $in: categories } }
   if (review === 'true') filter['analysis.needsReview'] = true
   if (review === 'false') filter['analysis.needsReview'] = { $ne: true }
-  const text = query.q?.trim()
+  const text = q?.trim()
   if (text) {
     const literal = new RegExp(text.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'), 'i')
     filter.$or = ['subject', 'fromName', 'fromEmail', 'messageId'].map(key => ({ [key]: literal }))
