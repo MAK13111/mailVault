@@ -8,7 +8,7 @@ M1 sets up the local Express listener and MongoDB collections. M2 adds GET /api/
 2. Run `npm ci`. Until ImapFlow is in the lockfile, run `npm run setup:mail` once with npm registry access. This adds the pinned dependency to package.json and package-lock.json. Retain both changes for CI. If .env is absent, copy .env.example to .env. Keep existing secrets private.
 3. Set MONGODB_URI to an Atlas URI with a database name. Allow the computer's IP and grant the application user permission to read, write and create indexes in this database. TLS is enabled.
 4. Set IMAP_HOST=imap.hostinger.com, IMAP_PORT=993, MAIL_USER and MAIL_PASSWORD locally. Use the full Hostinger mailbox address and its mailbox password. The status endpoint checks the configured IMAP login over TLS.
-5. Run `npm start`. The server waits for MongoDB and indexes before listening on 127.0.0.1. PORT defaults to 5000. FRONTEND_ORIGIN must match the browser origin exactly.
+5. Run `npm start`. The server waits for MongoDB and indexes before listening. HOST defaults to 127.0.0.1 and PORT defaults to 5000. For Render, use HOST=0.0.0.0 and the platform-provided PORT. Protect the mail API with access control before exposing it. FRONTEND_ORIGIN must match the browser origin exactly.
 
 Storage paths resolve relative to server/. OCR_ENABLED and SYNC_SENT_ENABLED default to true.
 

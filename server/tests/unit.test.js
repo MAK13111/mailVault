@@ -15,6 +15,11 @@ test('configuration rejects missing settings and invalid overrides', () => {
   for (const override of [{ PORT: '65536' }, { FRONTEND_ORIGIN: '*' }, { OCR_ENABLED: 'yes' }]) {
     assert.throws(() => readConfig({ ...env, ...override }))
   }
+  assert.equal(readConfig(env).host, '127.0.0.1')
+  assert.equal(readConfig(env).port, 5000)
+  const render = readConfig({ ...env, HOST: '0.0.0.0', PORT: '10000' })
+  assert.equal(render.host, '0.0.0.0')
+  assert.equal(render.port, 10000)
   assert.equal(readConfig(env).ocrEnabled, true)
   assert.equal(readConfig({ ...env, SYNC_SENT_ENABLED: 'false' }).syncSentEnabled, false)
 })

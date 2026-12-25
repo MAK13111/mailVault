@@ -62,10 +62,10 @@ async function start() {
   config.brainer = createBrainer(queueConfig)
   config.brainer.start().catch(() => console.error('Unable to restore AI request cooldowns.'))
   config.aiQueue = createResumeQueue({ ...queueConfig, brainer: config.brainer })
-  const server = createApp(config.origin, config).listen(config.port, '127.0.0.1')
+  const server = createApp(config.origin, config).listen(config.port, config.host)
   await once(server, 'listening')
   void config.aiQueue.start()
-  console.log('Listening on 127.0.0.1:' + config.port)
+  console.log('Listening on ' + config.host + ':' + config.port)
   const stop = () => {
     stopRetention()
     config.brainer.stop()
