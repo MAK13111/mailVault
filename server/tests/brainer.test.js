@@ -232,3 +232,19 @@ test('resume document requests send masked text and company context without mail
   assert.deepEqual(h.rows.map(row => row.fileId), ['file_a', 'file_b'])
   assert.equal(h.calls.filter(call => call.body).length, 2)
 })
+
+test('consecutive AI requests contain only the current prompt and input', async () => {
+  const h = harness()
+  await h.brainer.start()
+  const roles = ['Synthetic controls role', 'Synthetic drafting role']
+  for (const role of roles) await rank(h.brainer, role)
+
+  const requests = h.calls.filter(call => call.route.endsWith('/chat/completions'))
+  assert.equal(requests.length, 2)
+  for (const [index, { body }] of requests.entries()) {
+    assert.deepEqual(body.messages.map(message => message.role), ['system', 'user'])
+    assert.deepEqual(JSON.parse(body.messages[1].content), { role: roles[index], candidates: [] })
+    assert.equal(body.session_id, undefined)
+    assert.equal(body.previous_response_id, undefined)
+  }
+})

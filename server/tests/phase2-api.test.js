@@ -187,9 +187,13 @@ test('a provider failure leaves AI pending while mail sync still completes', { t
     mailUser: 'sync-fixture@example.test', imapHost: 'example.test', imapPort: 993,
     aiEnabled: true, aiBackfillApproved: true, syncSentEnabled: false,
   }
+  const requestedFiles = []
   config.brainer = {
     pauseReason: () => null,
-    run: async () => { throw Object.assign(new Error('Synthetic provider failure'), { code: 'RETRY_LATER' }) },
+    async run({ fileId }) {
+      requestedFiles.push(fileId)
+      throw Object.assign(new Error('Synthetic provider failure'), { code: 'RETRY_LATER' })
+    },
   }
   config.aiQueue = createResumeQueue(config)
   t.after(config.aiQueue.stop)
@@ -234,14 +238,20 @@ test('a provider failure leaves AI pending while mail sync still completes', { t
   assert.equal(current.status, 'completed')
   assert.equal(current.processed, 1)
   assert.equal(current.failed, 0)
+  // Wait for the scan triggered by sync before simulating a completed extraction.
+  await config.aiQueue.recover()
+  assert.deepEqual(requestedFiles, [])
+
   const stored = await Email.findOne({ subject: 'Synthetic sync fixture' })
   assert.equal(stored.processingStatus, 'done')
   const { Attachment, ExtractedContent } = require('../models')
-  await Attachment.create({ emailId: stored._id, uid: stored.uid, partId: '1', fileId: 'file_fixture',
-    downloadStatus: 'done', extractionStatus: 'extracted' })
   await ExtractedContent.create({ fileId: 'file_fixture', method: 'pdf_text',
     text: 'Fixture Curriculum Vitae. Professional experience in controls and commissioning. Education Diploma in Engineering. Technical Skills PLC programming and instrumentation.' })
+  await Attachment.create({ emailId: stored._id, uid: stored.uid, partId: '1', fileId: 'file_fixture',
+    downloadStatus: 'done', extractionStatus: 'extracted' })
   await config.aiQueue.recover()
+
+  assert.deepEqual(requestedFiles, ['file_fixture'])
   const analysis = await MailAnalysis.findOne({ emailId: stored.id }).lean()
   assert.equal(analysis.status, 'pending')
   assert.equal(analysis.error, 'RETRY_LATER')

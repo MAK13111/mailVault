@@ -45,6 +45,7 @@ function createOpenRouter(apiKey, fetcher = fetch) {
       if (!isFreeModel(model, now)) throw failure('NO_FREE_MODEL')
       const result = await request('/chat/completions', {
         model: model.id,
+        // Each request starts a fresh conversation with its own input.
         messages: [{ role: 'system', content: prompt }, { role: 'user', content: JSON.stringify(input) }],
         response_format: { type: 'json_object' },
         provider: { data_collection: 'allow', require_parameters: true, max_price: { prompt: 0, completion: 0, request: 0 } },
