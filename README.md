@@ -42,6 +42,10 @@ npm audit
 
 The setup commands resolve deferred dependencies and update the server manifest and lockfile. Keep both changes together. Once the full dependency set is locked, clean installs require only `npm ci`. Automated tests use isolated data. Run `npm run preflight` from `server/` to verify the local backend configuration.
 
+## Phase 2 backend
+
+The Phase 2 APIs are available in the same server. Keep AI_ENABLED and AI_BACKFILL_APPROVED false outside the approved live steps. Use npm --prefix server run test:integration for the database-backed Phase 2 checks with fake AI. The [backend guide](server/README.md) describes the routes, header recovery and test setup.
+
 ## Project references
 
 - [Functional requirements](SPEC.md)

@@ -147,27 +147,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Shared Top Navigation Shell -->
     <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest">
       <div class="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
-        <div class="flex items-center gap-gutter-xl">
-          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm shrink-0">
             <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
             </span>
             <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">MailVault</span>
           </a>
           <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-xs">
-            <a href="../dashboard/Dashboard.html" aria-current="page" class="px-gutter-md py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg">
+            <a href="../dashboard/Dashboard.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap">
               <span data-design-text-token="label-lg">Dashboard</span>
             </a>
-            <a href="../all-mails/AllMails.html" class="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <a href="../all-mails/AllMails.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
               <span data-design-text-token="label-lg">All mails</span>
             </a>
-            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
               <span data-design-text-token="label-lg">Attachments &amp; OCR</span>
+            </a>
+            <a href="../categories/Categories.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Categories</span>
+            </a>
+            <a href="../resumes/Resumes.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Resumes</span>
+            </a>
+            <a href="../departments/Departments.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Departments</span>
             </a>
           </nav>
         </div>
 
-        <div class="flex items-center gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm shrink-0">
           <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">
             <span class="material-symbols-outlined text-label-lg" aria-hidden="true">lock</span>
             <span data-design-text-token="label-sm">Read-only</span>
@@ -190,21 +199,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
         <div class="flex flex-col gap-gutter-xs">
           <h1 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface text-balance">
-            Mailbox archive dashboard
+            Mailbox &amp; AI analysis dashboard
           </h1>
           <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Account: <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">archive@northstar-ops.org</span> · Totals, graphs, and failed items from saved data
+            Account: <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">archive@northstar-ops.org</span> · Archive totals, AI categories, department split, and failed items
           </p>
         </div>
 
-        <a href="../all-mails/AllMails.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">sync</span>
-          <span data-design-text-token="label-lg">Open read mails activity</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="../resumes/Resumes.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-lg">Review top candidates (18)</span>
+          </a>
+        </div>
       </section>
 
       <!-- KPI Totals Grid (4 cards) -->
-      <section aria-label="Archive totals" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-gutter-md">
+      <section aria-label="Archive and AI totals" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-gutter-md">
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-sm">
           <header class="flex items-center justify-between gap-gutter-sm">
             <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Saved mails</h2>
@@ -212,29 +223,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </header>
           <div class="flex flex-col gap-gutter-xs">
             <p data-design-text-token="display-md" class="font-display text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface">1,482</p>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Inbox 1,104 · Sent 378</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Inbox 1,104 · 614 unique files</p>
           </div>
         </article>
 
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-sm">
           <header class="flex items-center justify-between gap-gutter-sm">
-            <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Unique files stored</h2>
-            <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary" aria-hidden="true">attach_file</span>
+            <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Unviewed “view_first”</h2>
+            <span class="material-symbols-outlined text-title-md text-light-success dark:text-dark-success" aria-hidden="true">star</span>
           </header>
           <div class="flex flex-col gap-gutter-xs">
-            <p data-design-text-token="display-md" class="font-display text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface">614</p>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">689 records · 75 sha256 deduped</p>
+            <p data-design-text-token="display-md" class="font-display text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface">18</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Rating 7.0+ · 42 total view_first</p>
           </div>
         </article>
 
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-sm">
           <header class="flex items-center justify-between gap-gutter-sm">
-            <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Extracted &amp; OCR</h2>
-            <span class="material-symbols-outlined text-title-md text-light-success dark:text-dark-success" aria-hidden="true">document_scanner</span>
+            <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Needs review</h2>
+            <span class="material-symbols-outlined text-title-md text-light-warning dark:text-dark-warning" aria-hidden="true">rate_review</span>
           </header>
           <div class="flex flex-col gap-gutter-xs">
-            <p data-design-text-token="display-md" class="font-display text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface">598</p>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">432 direct · 166 OCR</p>
+            <p data-design-text-token="display-md" class="font-display text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface">14</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Confidence &lt; 0.70</p>
           </div>
         </article>
 
@@ -250,136 +261,256 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </article>
       </section>
 
-      <!-- Graphs Row (2 columns) -->
-      <section aria-label="Archive graphs" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
-        <!-- Chart 1: Mails & Attachments by Day -->
+      <!-- AI Progress & Daily Limit Bar -->
+      <section aria-label="AI analysis progress" class="p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-sm">Brainer active</span>
+            </span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+              Done: <strong>1,076</strong> · Pending: <strong>26</strong> · Failed: <strong>2</strong>
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Used today: 342 / 1,000 free requests
+            </span>
+            <a href="../categories/Categories.html" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
+              <span data-design-text-token="label-sm">Open categories</span>
+            </a>
+          </div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+          <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 34.2%"></div>
+        </div>
+      </section>
+
+      <!-- Graphs Row 1: 7-Day Category Trend + Mails per Category -->
+      <section aria-label="Category analytics" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+        <!-- 7-Day Category Trend -->
         <article class="lg:col-span-7 p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-          <header class="flex items-center justify-between gap-gutter-sm">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Saved mails &amp; attachments (7 days)</h2>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Computed from saved local database records</p>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">7-day category trend</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Received mails classified per day</p>
             </div>
             <div class="flex items-center gap-gutter-md">
               <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span class="w-2.5 h-2.5 rounded-sm bg-light-primary dark:bg-dark-primary"></span>
-                <span data-design-text-token="label-sm">Mails</span>
+                <span data-design-text-token="label-sm">Resume</span>
               </span>
               <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span class="w-2.5 h-2.5 rounded-sm bg-light-secondary dark:bg-dark-secondary"></span>
-                <span data-design-text-token="label-sm">PDF/DOCX</span>
+                <span data-design-text-token="label-sm">Joining</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span class="w-2.5 h-2.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container"></span>
+                <span data-design-text-token="label-sm">Others</span>
               </span>
             </div>
           </header>
 
           <div class="w-full overflow-x-auto">
-            <svg viewBox="0 0 560 200" class="w-full h-48" role="img" aria-label="Bar chart of saved mails and attachments over the past 7 days">
-              <!-- Grid lines -->
+            <svg viewBox="0 0 560 200" class="w-full h-48" role="img" aria-label="7-day category trend bar chart">
               <line x1="36" y1="20" x2="544" y2="20" class="stroke-light-outline-variant dark:stroke-dark-outline-variant" stroke-dasharray="3 3"></line>
               <line x1="36" y1="70" x2="544" y2="70" class="stroke-light-outline-variant dark:stroke-dark-outline-variant" stroke-dasharray="3 3"></line>
               <line x1="36" y1="120" x2="544" y2="120" class="stroke-light-outline-variant dark:stroke-dark-outline-variant" stroke-dasharray="3 3"></line>
               <line x1="36" y1="170" x2="544" y2="170" class="stroke-light-outline-variant dark:stroke-dark-outline-variant"></line>
 
-              <!-- Y-axis labels -->
               <text x="28" y="24" text-anchor="end" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm font-mono">120</text>
               <text x="28" y="74" text-anchor="end" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm font-mono">80</text>
               <text x="28" y="124" text-anchor="end" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm font-mono">40</text>
               <text x="28" y="174" text-anchor="end" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm font-mono">0</text>
 
-              <!-- 7 Day Bars -->
               <g transform="translate(56,0)">
-                <rect x="0" y="75" width="18" height="95" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="122" width="18" height="48" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
-                <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 17</text>
-              </g>
-              <g transform="translate(128,0)">
-                <rect x="0" y="54" width="18" height="116" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="106" width="18" height="64" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="0" y="138" width="12" height="32" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="154" width="12" height="16" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="80" width="12" height="90" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 18</text>
               </g>
-              <g transform="translate(200,0)">
-                <rect x="0" y="90" width="18" height="80" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="130" width="18" height="40" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+              <g transform="translate(128,0)">
+                <rect x="0" y="126" width="12" height="44" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="158" width="12" height="12" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="64" width="12" height="106" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 19</text>
               </g>
-              <g transform="translate(272,0)">
-                <rect x="0" y="112" width="18" height="58" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="142" width="18" height="28" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+              <g transform="translate(200,0)">
+                <rect x="0" y="146" width="12" height="24" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="160" width="12" height="10" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="96" width="12" height="74" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 20</text>
               </g>
-              <g transform="translate(344,0)">
-                <rect x="0" y="42" width="18" height="128" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="92" width="18" height="78" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+              <g transform="translate(272,0)">
+                <rect x="0" y="130" width="12" height="40" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="150" width="12" height="20" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="72" width="12" height="98" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 21</text>
               </g>
-              <g transform="translate(416,0)">
-                <rect x="0" y="64" width="18" height="106" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="115" width="18" height="55" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+              <g transform="translate(344,0)">
+                <rect x="0" y="114" width="12" height="56" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="148" width="12" height="22" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="54" width="12" height="116" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 22</text>
               </g>
-              <g transform="translate(488,0)">
-                <rect x="0" y="48" width="18" height="122" rx="3" class="fill-light-primary dark:fill-dark-primary"></rect>
-                <rect x="22" y="98" width="18" height="72" rx="3" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+              <g transform="translate(416,0)">
+                <rect x="0" y="118" width="12" height="52" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="152" width="12" height="18" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="60" width="12" height="110" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
                 <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 23</text>
+              </g>
+              <g transform="translate(488,0)">
+                <rect x="0" y="108" width="12" height="62" rx="2" class="fill-light-primary dark:fill-dark-primary"></rect>
+                <rect x="14" y="146" width="12" height="24" rx="2" class="fill-light-secondary dark:fill-dark-secondary"></rect>
+                <rect x="28" y="48" width="12" height="122" rx="2" class="fill-light-surface-container dark:fill-dark-surface-container"></rect>
+                <text x="20" y="190" text-anchor="middle" class="fill-light-on-surface-variant dark:fill-dark-on-surface-variant text-label-sm">Dec 24</text>
               </g>
             </svg>
           </div>
         </article>
 
-        <!-- Chart 2: Extraction & File Type Breakdown -->
+        <!-- Mails per Category -->
         <article class="lg:col-span-5 p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
           <header>
-            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Extraction status breakdown</h2>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">614 unique PDF, DOC, and DOCX files</p>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Mails per category</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">1,104 received mails</p>
           </header>
 
           <div class="flex flex-col gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex items-center justify-between">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">extracted (Direct text)</span>
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">432 · 70.4%</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">others</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">875 · 79.3%</span>
               </div>
               <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
-                <div class="h-full rounded-full bg-light-success dark:bg-dark-success" style="width: 70.4%"></div>
+                <div class="h-full rounded-full bg-light-on-surface-variant dark:bg-dark-on-surface-variant" style="width: 79.3%"></div>
               </div>
             </div>
 
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex items-center justify-between">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">extracted (Scanned PDF OCR)</span>
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">166 · 27.0%</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">resume</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">184 · 16.7%</span>
               </div>
               <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
-                <div class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary" style="width: 27.0%"></div>
+                <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 16.7%"></div>
               </div>
             </div>
 
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex items-center justify-between">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">not_extracted (Queued)</span>
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">13 · 2.1%</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">joining_letter</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">26 · 2.4%</span>
               </div>
               <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
-                <div class="h-full rounded-full bg-light-warning dark:bg-dark-warning" style="width: 2.1%"></div>
+                <div class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary" style="width: 2.4%"></div>
               </div>
             </div>
 
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex items-center justify-between">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">failed (Needs retry)</span>
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-error dark:text-dark-error">3 · 0.5%</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">joining_proposal</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">19 · 1.7%</span>
               </div>
               <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
-                <div class="h-full rounded-full bg-light-error dark:bg-dark-error" style="width: 1.5%"></div>
+                <div class="h-full rounded-full bg-light-success dark:bg-dark-success" style="width: 1.7%"></div>
               </div>
             </div>
           </div>
 
           <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
-            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Only PDF, DOC, DOCX saved</span>
-            <a href="../attachments-viewer/AttachmentsViewer.html" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
-              <span data-design-text-token="label-sm">Open side-by-side viewer</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sent mails excluded</span>
+            <a href="../categories/Categories.html" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
+              <span data-design-text-token="label-sm">Inspect categories</span>
             </a>
           </footer>
+        </article>
+      </section>
+
+      <!-- Graphs Row 2: Resumes per Department + Priority Split -->
+      <section aria-label="Resume and department analytics" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+        <!-- Resumes per Department -->
+        <article class="lg:col-span-6 p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Resumes per department</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">184 candidates assigned by rule</p>
+            </div>
+            <a href="../departments/Departments.html" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"><span data-design-text-token="label-sm">Manage</span></a>
+          </header>
+
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Software Developer</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">74 · 40.2%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-light-secondary dark:bg-dark-secondary" style="width: 40.2%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Full Stack MERN</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">58 · 31.5%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-light-primary dark:bg-dark-primary" style="width: 31.5%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Robotics &amp; Automation</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">39 · 21.2%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-light-success dark:bg-dark-success" style="width: 21.2%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Unassigned</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">13 · 7.1%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+                <div class="h-full rounded-full bg-light-warning dark:bg-dark-warning" style="width: 7.1%"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Priority Split -->
+        <article class="lg:col-span-6 p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Candidate priority split</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">10-point scoring tiers across 184 resumes</p>
+            </div>
+            <a href="../resumes/Resumes.html" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"><span data-design-text-token="label-sm">Open resumes</span></a>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="p-gutter-md rounded bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">view_first (7.0+)</span>
+              <span data-design-text-token="headline-lg" class="font-display text-headline-lg tabular-nums">42</span>
+            </div>
+            <div class="p-gutter-md rounded bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">worth_a_look (4–6.9)</span>
+              <span data-design-text-token="headline-lg" class="font-display text-headline-lg tabular-nums">89</span>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface-container-low text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">low (&lt; 4.0)</span>
+              <span data-design-text-token="headline-lg" class="font-display text-headline-lg tabular-nums">40</span>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface-container-low text-light-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">not_rated</span>
+              <span data-design-text-token="headline-lg" class="font-display text-headline-lg tabular-nums">13</span>
+            </div>
+          </div>
         </article>
       </section>
 

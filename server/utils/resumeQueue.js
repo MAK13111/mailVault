@@ -1,0 +1,224 @@
+const { randomUUID } = require('node:crypto')
+const { setInterval, clearInterval } = require('node:timers')
+const { MailAccount, Email, Attachment, ExtractedContent, Candidate, MailAnalysis, Department, ResumeDocument } = require('../models')
+const { fail } = require('../middleware/api')
+const { accountId } = require('../controllers/library')
+const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('./dates')
+const { resumePriority } = require('./resumePriority')
+const { RESUME_VERSION } = require('./brainer/prompts')
+const { isResume } = require('./resumeScreen')
+const { attachmentsFinished } = require('./rules')
+
+const readyMail = { direction: 'received', $or: [
+  { processingStatus: 'done' }, { processingStatus: 'failed', failureStage: 'attachment' },
+] }
+const leaseMs = 20 * 60 * 1000
+const globalHold = new Set(['DAILY_LIMIT', 'RATE_LIMITED', 'INVALID_API_KEY', 'NO_FREE_MODEL', 'AI_DISABLED'])
+const retryable = new Set([...globalHold, 'RETRY_LATER', 'NETWORK_ERROR', 'PROVIDER_ERROR'])
+const nameKey = value => value?.normalize('NFKC').trim().toLowerCase()
+
+async function saveProfiles(mail, fileId, people) {
+  const source = [mail.accountId, fileId, RESUME_VERSION].join('@')
+  const related = await Attachment.distinct('emailId', { fileId })
+  const owned = await Email.distinct('_id', { _id: { $in: related }, accountId: mail.accountId })
+  const corrections = await Candidate.find({
+    fileId, emailIds: { $in: owned }, departmentSource: 'user', analysisVersion: { $ne: RESUME_VERSION },
+  }).select('name departmentId isViewed').sort({ _id: -1 }).lean()
+  for (const [index, person] of people.entries()) {
+    const { sections, overallScore, departmentId, ...facts } = person
+    const profile = { sections, overallScore }
+    const manual = corrections.find(row => nameKey(row.name) && nameKey(row.name) === nameKey(person.name))
+    await Candidate.updateOne({ sourceKey: source + '#' + (index + 1) }, {
+      $setOnInsert: {
+        ...facts, fileId, analysisVersion: RESUME_VERSION, resumeProfile: profile,
+        skills: sections.skills.items, departmentId: manual ? manual.departmentId : departmentId,
+        departmentSource: manual ? 'user' : 'ai', isViewed: manual?.isViewed ?? false,
+        ratedAt: new Date(),
+        priority: resumePriority(profile.overallScore),
+      },
+      $addToSet: { emailIds: mail._id }, $min: { receivedAt: mail.receivedAt },
+    }, { upsert: true, runValidators: true })
+  }
+}
+
+async function screenAttachment(mail, fileId, config) {
+  const match = { accountId: mail.accountId, fileId }
+  const saved = await ResumeDocument.findOne(match).lean()
+  if (saved?.status === 'done') {
+    await Candidate.updateMany({ fileId, analysisVersion: RESUME_VERSION,
+      sourceKey: { $regex: '^' + mail.accountId + '@' } }, { $addToSet: { emailIds: mail._id } })
+    return { resume: true }
+  }
+  if (saved?.status === 'ignored') return {}
+  if (saved?.status === 'failed') return { error: saved.error }
+  const extracted = await ExtractedContent.findOne({ fileId }).select('text').lean()
+  if (!isResume(extracted?.text)) {
+    await ResumeDocument.updateOne(match, { $setOnInsert: { status: 'ignored' } }, { upsert: true })
+    return {}
+  }
+  const owner = randomUUID()
+  try {
+    await ResumeDocument.findOneAndUpdate({ ...match, status: 'processing', leaseUntil: { $lt: new Date() } },
+      { $set: { status: 'processing', owner, leaseUntil: new Date(Date.now() + leaseMs) } }, { upsert: true })
+  } catch (error) {
+    if (error.code !== 11000) throw error
+    return { error: 'RETRY_LATER' }
+  }
+  const claim = { ...match, owner, status: 'processing' }
+  try {
+    const departments = await Department.find({ isActive: true }).sort({ _id: 1 }).lean()
+    const { output, requestId } = await config.brainer.run({ task: 'analyze_resume_document', emailId: mail._id, ...match,
+      context: { text: extracted.text, departments, industries: config.resumeIndustries } })
+    if (!await ResumeDocument.exists(claim)) return { error: 'RETRY_LATER' }
+    await saveProfiles(mail, fileId, output.candidates)
+    await ResumeDocument.updateOne(claim, { $set: { status: 'done', aiRequestId: requestId }, $unset: { error: '', owner: '', leaseUntil: '' } })
+    return { resume: true }
+  } catch (error) {
+    const code = /^[A-Z_]+$/.test(error.code || '') ? error.code : 'ANALYSIS_ERROR'
+    if (!retryable.has(code)) {
+      await ResumeDocument.updateOne(claim, { $set: { status: 'failed', error: code }, $unset: { owner: '', leaseUntil: '' } })
+    } else {
+      await ResumeDocument.deleteOne(claim)
+    }
+    return { error: code }
+  }
+}
+
+async function processResumeMail(mail, config) {
+  const attachments = await Attachment.find({ emailId: mail._id }).select('fileId downloadStatus extractionStatus').lean()
+  if (!attachmentsFinished(attachments)) return
+  const files = [...new Set(attachments.filter(row => row.extractionStatus === 'extracted' && row.fileId).map(row => row.fileId))]
+  const analyzedFiles = []
+  let error
+  for (const file of files) {
+    const result = await screenAttachment(mail, file, config)
+    if (result.resume) analyzedFiles.push(file)
+    if (result.error && (!error || retryable.has(result.error))) error = result.error
+    if (globalHold.has(result.error)) break
+  }
+  const status = error ? (retryable.has(error) ? 'pending' : 'failed') : 'done'
+  const fields = { status, analysisVersion: RESUME_VERSION, analyzedFiles, screenedFiles: files, error: error || '', analyzedAt: new Date() }
+  await MailAnalysis.updateOne({ emailId: mail._id }, { $set: fields }, { upsert: true })
+  if (analyzedFiles.length) {
+    await MailAnalysis.updateOne({ emailId: mail._id, categorySource: { $ne: 'user' } },
+      { $set: { category: 'resume', categorySource: 'rule', needsReview: false } })
+  } else if (!error) {
+    await MailAnalysis.updateOne({ emailId: mail._id, categorySource: { $ne: 'user' } },
+      { $set: { category: 'others', categorySource: 'rule', needsReview: false }, $unset: { reason: '', confidence: '' } })
+  }
+  return error
+}
+
+function createResumeQueue(config) {
+  const now = config.now || (() => new Date())
+  let running
+  let timer
+  let stopped = false
+
+  function pendingMails(account, span) {
+    return Email.aggregate([
+      { $match: { ...readyMail, accountId: account, receivedAt: span } },
+      { $project: { accountId: 1, receivedAt: 1 } },
+      { $lookup: { from: 'mail_analysis', localField: '_id', foreignField: 'emailId', as: 'analysis',
+        pipeline: [{ $match: { analysisVersion: RESUME_VERSION, status: { $in: ['done', 'failed'] } } },
+          { $project: { screenedFiles: 1 } }] } },
+      { $lookup: { from: 'attachments', localField: '_id', foreignField: 'emailId', as: 'extracted',
+        pipeline: [{ $match: { extractionStatus: 'extracted', fileId: { $type: 'string' } } }, { $project: { fileId: 1 } }] } },
+      { $match: { $or: [
+        { 'analysis.0': { $exists: false } },
+        { $expr: { $not: [{ $setIsSubset: ['$extracted.fileId', { $ifNull: [{ $first: '$analysis.screenedFiles' }, []] }] }] } },
+      ] } },
+      { $project: { accountId: 1, receivedAt: 1 } },
+      { $sort: { receivedAt: -1, _id: -1 } },
+    ])
+  }
+
+  async function scan() {
+    const account = await accountId(config)
+    if (!account || stopped) return
+    const { resumeScoring } = await MailAccount.findById(account).select('resumeScoring').lean() || {}
+    const job = resumeScoring?.startedAt && !resumeScoring.completedAt ? resumeScoring : null
+    const span = job ? { $gte: job.from, $lt: job.until } : previousCalendarMonth(now())
+    if (config.brainer.pauseReason?.()) return
+    for (const row of await pendingMails(account, span)) {
+      if (stopped || config.brainer.pauseReason?.()) break
+      if (globalHold.has(await processResumeMail(row, config))) break
+    }
+    if (job && !stopped && !(await pendingMails(account, span).limit(1)).length) {
+      await MailAccount.updateOne({ _id: account, 'resumeScoring.startedAt': job.startedAt },
+        { $set: { 'resumeScoring.completedAt': now() } })
+    }
+  }
+
+  async function scorePreviousTwoMonths() {
+    if (!config.aiEnabled || !config.aiBackfillApproved) throw fail('AI_PAUSED')
+    const account = await accountId(config)
+    if (!account) throw fail('NOT_FOUND')
+    const startedAt = now()
+    const span = currentAndPreviousCalendarMonth(startedAt)
+    const job = { from: span.$gte, until: span.$lt, startedAt }
+    await MailAccount.updateOne({ _id: account, $or: [
+      { resumeScoring: { $exists: false } }, { 'resumeScoring.completedAt': { $exists: true } },
+    ] }, { $set: { resumeScoring: job } })
+    const saved = await MailAccount.findById(account).select('resumeScoring').lean()
+    if (!saved?.resumeScoring) throw fail('NOT_FOUND')
+    if (running) void running.then(recover)
+    else void recover()
+    return saved.resumeScoring
+  }
+
+  function recover() {
+    if (!config.aiEnabled || !config.aiBackfillApproved || stopped) return Promise.resolve()
+    if (!running) running = scan().catch(() => console.error('Resume queue will retry after recovery.'))
+      .finally(() => { running = undefined })
+    return running
+  }
+
+  function start() {
+    if (config.aiEnabled && config.aiBackfillApproved && !timer && !stopped) {
+      timer = setInterval(recover, 30000)
+      timer.unref?.()
+    }
+    return recover()
+  }
+
+  async function stop() {
+    stopped = true
+    clearInterval(timer)
+    await running
+  }
+
+  async function retryFailed() {
+    if (!config.aiEnabled || !config.aiBackfillApproved) return 0
+    const account = await accountId(config)
+    if (!account) return 0
+    if (!account) return 0
+    const { resumeScoring } = await MailAccount.findById(account).select('resumeScoring').lean() || {}
+    const span = resumeScoring ? { $gte: resumeScoring.from, $lt: resumeScoring.until } : previousCalendarMonth(now())
+    const ids = await Email.distinct('_id', { ...readyMail, accountId: account, receivedAt: span })
+    const files = await Attachment.distinct('fileId', { emailId: { $in: ids }, extractionStatus: 'extracted' })
+    await ResumeDocument.deleteMany({ accountId: account, fileId: { $in: files }, status: 'failed' })
+    const result = await MailAnalysis.updateMany({ emailId: { $in: ids }, analysisVersion: RESUME_VERSION, status: 'failed' },
+      { $set: { status: 'pending', error: '' } })
+    if (resumeScoring && result.modifiedCount) {
+      await MailAccount.updateOne({ _id: account, 'resumeScoring.startedAt': resumeScoring.startedAt },
+        { $unset: { 'resumeScoring.completedAt': '' } })
+    }
+    void recover()
+    return result.modifiedCount
+  }
+
+  async function correctCategory(emailId, category) {
+    const account = await accountId(config)
+    if (!account || !await Email.exists({ _id: emailId, accountId: account, direction: 'received' })) return null
+    return MailAnalysis.findOneAndUpdate({ emailId }, {
+      $setOnInsert: { status: 'pending' },
+      $set: { category, categorySource: 'user', needsReview: false },
+      $unset: { confidence: '', reason: '' },
+    }, { upsert: true, returnDocument: 'after', runValidators: true })
+  }
+
+  return { start, recover, stop, enqueue: () => { void recover() }, retryFailed, correctCategory, scorePreviousTwoMonths }
+}
+
+module.exports = { createResumeQueue }

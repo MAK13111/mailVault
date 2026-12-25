@@ -4,6 +4,9 @@ import { ConnectionNotice } from './Resource'
 import Dashboard from './Dashboard'
 import Mails from './Mails'
 import Attachments from './Attachments'
+import Categories from './Categories'
+import Resumes from './Resumes'
+import Departments from './Departments'
 import TopBar from './components/TopBar'
 
 export default function App() {
@@ -18,6 +21,9 @@ export default function App() {
           <Route path="/" element={<Dashboard connection={connection} />} />
           <Route path="/mails" element={<Mails connection={connection} />} />
           <Route path="/attachments/:id?" element={<Attachments />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/resumes" element={<Resumes />} />
+          <Route path="/departments" element={<Departments />} />
           <Route path="*" element={<div className="space-y-4"><title>Page not found | MailVault</title><h1>Page not found</h1><Link className="primary-action" to="/">Return to dashboard</Link></div>} />
         </Routes>
       </main>

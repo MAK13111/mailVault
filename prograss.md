@@ -223,14 +223,116 @@ Native PDF parsing crashed the Node worker process on Windows. The OCR renderer 
 
 ## Phase 2 backend in server/
 
-- [ ] Add Phase 2 collections, indexes and the departments API.
-- [ ] Save all four bulk headers on sync. Backfill existing mail with read-only header-only IMAP fetches and record recovered, not found and bulk totals.
-- [ ] Remove only expired ai_requests.rawResponse on startup and daily. Preserve validated output and metadata, and include whole records in full cleanup.
-- [ ] Implement Brainer with versioned prompts and fake-API tests. Keep AI disabled.
-- [ ] Implement the analysis queue and category rules. Wait for the legacy header check before classification.
-- [ ] Support multiple people per source and deduplicate repeated copies. Apply department rules and scoring.
-- [ ] Complete the remaining backend APIs and run Phase 1 and Phase 2 tests.
-- [ ] Run exactly 20 mails after the owner enables AI, then wait for review.
-- [ ] Process the rest of the backlog only after approval.
+### M9 ? Models, headers and departments
+
+- [x] Register the Department, MailAnalysis, Candidate and AiRequest models and verify indexes.
+- [x] Confirm the full cleanup includes all four collections.
+- [x] Seed the three default departments when the collection is empty.
+- [x] Add and test department list, create, edit and deactivate routes.
+- [x] Parse and store the four bulk headers and test the resumable read-only lookup.
+- [x] Remove only expired raw AI responses on startup and daily, with an old/new record test.
+- [x] Run the live header backfill and report headers saved, not found and marked bulk. The owner reported 189 fetched, 0 not found and 0 bulk.
+
+M9 complete. Installed MongoDB 8.3.16 in the local test cache. Backend lint passed, the full suite had 55 passes and zero failures, and its one skipped OCR case passed with the separate real acceptance suite (8 passes). IMAP and real document-reader smoke tests passed. The disposable MongoDB tests verified department seeding, uniqueness and 30-day raw response removal with metadata preserved. The owner completed the live read-only header backfill with 189 fetched, 0 not found and 0 marked bulk. AI remains disabled.
+
+### M10 ? Brainer with fake responses
+
+- [x] Put the versioned classification and resume prompts in prompts.js.
+- [x] Mask phone numbers and email addresses and enforce both input limits.
+- [x] Filter OpenRouter models for free eligibility and rank them. Test startup and six-hour refresh.
+- [x] Implement response validation, model fallback, cooldowns and request logging without secrets.
+- [x] Test cache reuse, daily UTC limits and spacing between attempts with fake responses.
+
+M10 complete. Brainer uses versioned prompts, masks contact details, validates both response types and requires a saved resume category for Step 2. Free-model filtering, refresh, cache reuse, retries and UTC request limits were verified with fake OpenRouter responses. MongoDB integration verified persistence and cache reuse after raw response removal. Backend lint passed, the full suite had 63 passes and zero failures, and its OCR skip passed in the separate real acceptance suite (8 passes). AI remains disabled and no real mail was sent to OpenRouter.
+
+### M11 ? Categorization and queue
+
+- [x] Rebuild pending received mail on startup and prioritize new mail.
+- [x] Wait for attachments to finish and legacy headers to be checked. Allow a confirmed missing mail to enter classification.
+- [x] Apply the bulk rule with the supported attachment exception.
+- [x] Save classification and review state. Skip Step 2 for all non-resume categories.
+- [x] Resume an interrupted analysis without repeating successful steps. Keep sync working when AI fails or is disabled.
+
+### M12 ? Candidate records and ratings
+
+- [x] Match validated people to the body or resume file and extract contact details locally.
+- [x] Persist multiple candidates per source with separate keys. Add new mail links when a source repeats.
+- [x] Apply the ordered department rules and calculate the rating and priority.
+- [x] Keep user department corrections and hide candidates only when they have no remaining eligible resume mail.
+- [x] Recalculate affected ratings when department skills change, without an AI call.
+
+M11 and M12 complete. Disposable MongoDB and fake Brainer tests confirmed new-mail priority, attachment and header gating, restart recovery, Step 2 retries, category and department corrections, multiple people per file, duplicate file linking, local contacts, candidate visibility and rerating without AI. Unreadable resumes stay unrated. Backend lint passed. The full suite passed 65 tests with zero failures. Its skipped OCR case passed in the separate 8-test real acceptance suite. AI_ENABLED and AI_BACKFILL_APPROVED default to false. The remaining HTTP APIs and stats are scheduled for M13.
+
+### M13 ? Remaining APIs and release checks
+
+- [x] List categorized mail and candidates with filters, sort and pagination.
+- [x] Correct categories and departments, mark viewed, and retry failed analysis.
+- [x] Expose AI status and add Phase 2 dashboard totals to the existing stats response.
+- [x] Run Phase 1 regressions and Phase 2 acceptance tests. Document setup, testing and recovery.
+
+M13 complete. Section 8 endpoints are implemented and tested with disposable MongoDB. The Phase 1 stats payload is preserved and extended with category counts, Kolkata date trends, departments, priorities and AI status. The provider failure regression confirms sync completes while analysis stays pending. Lint passed. Backend tests had 67 passes and zero failures. The one OCR skip passed in the separate 8-test real acceptance suite. Read-only IMAP and real document-reader smoke tests passed. No live AI calls or backlog processing were performed.
+
+### M14 ? Owner-enabled 20-mail trial
+
+- [x] Add and test a resumable trial runner that pins exactly 20 eligible messages and returns aggregate counts.
+- [x] After the live header check and explicit AI enablement, process one batch of exactly 20 mails.
+- [x] Report aggregate results and wait for owner review.
+
+### M15 ? Approved backlog and handoff (superseded)
+
+- [x] Gate the normal queue on a finished trial and explicit backlog approval.
+- [ ] After approval, resume the backlog within the daily budget and verify counts.
+- [ ] Document final results and any outstanding live checks.
+
+M14/M15 readiness: backend lint and 69 tests passed with zero failures. The fake trial proved the 20-message cap, resume, repeat-run safety and backlog approval gate. The owner enabled AI and authorized the live trial. The first attempt reserved the 20-message cohort, saved its first resume classification, and paused after two response-body timeouts and a provider rate limit. The client now records body timeouts as retryable network errors, allows three minutes for resume analysis, and restores model cooldowns from recent request records. The same cohort was resumed. Backend lint and 14 focused Brainer, trial and MongoDB tests passed. The backlog remains disabled.
+
+M14 live result: 20 selected, 20 done, 0 failed and 0 pending. Categories were 18 resumes and 2 others, with 0 joining letters and 0 joining proposals. The trial produced 25 candidate records associated with the selected mail, 0 messages flagged for review and 44 OpenRouter requests including retries. The resumed trial stayed within its original selection. Backend regression tests passed with 71 passes and zero failures, and the separate 8-test OCR acceptance suite passed. M15 awaits the owner review and explicit backlog approval.
+
+M15 live checkpoint: the owner paused the backlog before completion. The restarted server reported 64 completed (including the 20-mail trial), 75 pending, 0 failed and 108 OpenRouter attempts today. Backlog approval is off and the saved results remain available.
 
 The database diagram is image/PHASE2/database.png. Both phases use server/. This checklist covers backend work.
+
+Header and retention verification: backend lint, 34 unit tests, and the loopback IMAP BODY.PEEK test passed. The MongoDB integration suite could not download its test binary. The live header run stopped at DB_UNAVAILABLE before the mailbox lookup, so no live missing or bulk counts are available. No AI ran.
+
+## Single-request AI analysis
+
+The owner requested one prompt containing the masked mail body and extracted attachment text. The model classifies first and stops for non-resume categories. For resumes it supplies the department, skills, experience, work preferences and rating. The backend validates and saves the decision. Previously saved records were preserved, and the backlog remains paused.
+
+Verified with fake OpenRouter responses and disposable MongoDB. Backend lint passed, with 70 tests passed and zero failures. The default OCR skip passed in the separate 8-test acceptance suite. AI_BACKFILL_APPROVED is still false. The new prompt made no live OpenRouter calls during verification.
+
+### Follow-up replay of the 64 completed messages (superseded)
+
+- [x] Pin the 64 previously completed Inbox messages and block the regular queue while replay is incomplete.
+- [x] Save replacement analysis per message and preserve prior results when a replay attempt fails.
+- [x] Verify repeat-run safety, manual department preservation and candidate visibility with fake AI and disposable MongoDB.
+The owner stopped the replay after 53 of 64 updated analyses were saved. The later AI reset retired this replay and the regular backlog.
+
+Backend lint passed. The default suite passed 71 tests and skipped the real OCR case, which passed with the rest of the separate 8-test acceptance suite.
+
+## Replacement workflow for Phase 2
+
+- [x] Stop the previous mail-level AI queue and keep AI disabled during the transition.
+- [x] Clear the old AI outputs and replay state. The live reset removed 77 mail analyses, 78 candidate profiles, 205 AI requests, and one account checkpoint. Afterward, all 189 emails, 97 attachment records, and 96 extracted texts were still present. There were no manual category or department corrections to migrate.
+- [x] Limit resume processing to Inbox attachments received in the previous calendar month in Kolkata. Screen extracted text locally and stop when a document does not resemble a resume.
+- [x] Send only the masked text of qualifying resumes to Brainer. Save separate profiles and 1?100 scores for skills, strengths, practical experience, projects, and industry relevance. Weight practical experience highest.
+- [x] Expose saved profiles and skill and score filters. Rank profiles against a requested role using their saved evidence and preserve the original scores.
+- [x] Verify scope, privacy gates, deduplication, manual corrections, and Phase 1 regressions with synthetic fixtures.
+- [ ] Run the replacement queue on the archive after the owner enables AI.
+
+Backend lint passed. The default suite passed 74 tests with zero failures. Its OCR skip passed in the separate 8-test real OCR acceptance suite. Both AI flags remain false and the replacement workflow has made no live AI requests.
+
+The replacement Resumes UI now shows 100-point profiles and evidence, filters by skill and minimum score, and ranks saved profiles against a role. Frontend lint, all 22 unit tests, the production build, and the Chromium browser suite passed. The live AI run remains pending owner approval.
+
+## Attachment analysis verification and schema cleanup
+
+- The fake OpenRouter integration exercises one request per distinct qualifying attachment, duplicate reuse, per-file request IDs, and persistence of all returned section scores and evidence.
+- Retired the mail-level AI task, queue fallback, trial/replay commands, and 10-point candidate fields. MongoDB now uses the resumeProfile overall score index. The live migration verified the obsolete index was gone and found no unused collections.
+- The live archive still contains 189 emails, 97 attachment records and 96 extracted texts. AI remains off.
+- Verification passed for backend lint, 68 backend tests, all 8 OCR acceptance tests, frontend lint, 22 frontend tests, the production build, and Chromium browser checks.
+
+## Resume dates and two-month scoring
+
+- Added received-date filters to Resumes and limited Categories and the Dashboard category charts to Resume and Others.
+- Added a manual scoring run for the previous two completed Kolkata calendar months. The Dashboard refreshes while the run is active.
+- Live AI remains off.
+- Revised the scoring window to this month and last month in Kolkata. Low is now below 50, including existing saved priorities after startup.

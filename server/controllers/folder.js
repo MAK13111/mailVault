@@ -47,7 +47,7 @@ async function saveMail(client, key, message, config, direction) {
       if (mail.processingStatus === 'done') {
         const missing = await missingFiles(root, [mail])
         if (missing.size) await repair(client, mail._id, missing.get(mail.id), config)
-        return
+        return mail.id
       }
     }
   }
@@ -73,6 +73,7 @@ async function saveMail(client, key, message, config, direction) {
   }
   mail.processingStatus = 'done'
   await mail.save()
+  return mail.id
 }
 
 async function syncFolder(client, job, config) {
@@ -92,13 +93,17 @@ async function syncFolder(client, job, config) {
   for (const row of rows) {
     if (row.done) continue
     try {
-      if (row.files) await repair(client, row.id, row.files, config)
+      if (row.files) {
+        await repair(client, row.id, row.files, config)
+        config.aiQueue?.enqueue(row.id)
+      }
       else {
         const message = await client.fetchOne(row.uid, {
           flags: true, envelope: true, internalDate: true, headers: ['references', ...bulkHeaderNames], bodyStructure: true
         }, { uid: true })
         if (!message) throw new Error('Mail disappeared')
-        await saveMail(client, { ...identity, uid: row.uid }, message, config, sent ? 'sent' : 'received')
+        const id = await saveMail(client, { ...identity, uid: row.uid }, message, config, sent ? 'sent' : 'received')
+        config.aiQueue?.enqueue(id)
       }
     } catch (error) {
       if (client.connectionError || fatal(error) || client.usable === false) throw client.connectionError || error

@@ -13,6 +13,10 @@ const account = new Schema({
   email: { ...required(String), trim: true, lowercase: true },
   connectionStatus: choice('connected offline wrong_credentials'),
   imapHost: String, imapPort: Number,
+  resumeScoring: {
+    type: new Schema({ from: Date, until: Date, startedAt: Date, completedAt: Date }, { _id: false }),
+    default: undefined,
+  },
   lastCheckedAt: Date, createdAt
 })
 account.index({ email: 1, imapHost: 1, imapPort: 1 }, { unique: true })
@@ -73,6 +77,10 @@ content.index({ fileId: 1 }, { unique: true })
 
 module.exports = {
   AiRequest: require('./AiRequest'),
+  Department: require('./Department'),
+  MailAnalysis: require('./MailAnalysis'),
+  Candidate: require('./Candidate'),
+  ResumeDocument: require('./ResumeDocument'),
   MailAccount: model('MailAccount', account, 'mail_accounts'),
   SyncJob: model('SyncJob', job, 'sync_jobs'),
   Email: model('Email', email, 'emails'),

@@ -1,0 +1,164 @@
+const { createHash } = require('node:crypto')
+const { setInterval, clearInterval } = require('node:timers')
+const { setTimeout: sleep } = require('node:timers/promises')
+const { AiRequest } = require('../../models')
+const { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } = require('./prompts')
+const { resumeInput } = require('./mask')
+const { parseResume, parseRanking } = require('./resumeOutput')
+const { isFreeModel, selectModels } = require('./selectModel')
+const { createOpenRouter, failure } = require('./openrouter')
+
+const tasks = new Map([
+  ['analyze_resume_document', { prompt: RESUME_PROMPT, version: RESUME_VERSION, input: resumeInput, parse: parseResume }],
+  ['rank_resumes', { prompt: RANK_PROMPT, version: RANK_VERSION, input: context => context, parse: parseRanking }],
+])
+
+function readOutput(task, raw, input) {
+  try { return task.parse(raw, input) } catch { return null }
+}
+
+const refreshInterval = 6 * 60 * 60 * 1000
+const cooldown = 10 * 60 * 1000
+const spacing = 3000
+const day = 24 * 60 * 60 * 1000
+
+function createBrainer(config, {
+  fetcher = fetch, requests = AiRequest,
+  now = Date.now, wait = sleep, schedule = setInterval, cancel = clearInterval,
+} = {}) {
+  const router = createOpenRouter(config.openRouterApiKey, fetcher)
+  const cooling = new Map()
+  let models = []
+  let timer
+  let refreshing
+  let paused = !config.aiEnabled ? 'AI_DISABLED' : config.openRouterApiKey ? 'NO_FREE_MODEL' : 'INVALID_API_KEY'
+  let serial = Promise.resolve()
+  let lastCall = -Infinity
+  let dailyPauseUntil = 0
+
+  const currentModels = () => models.filter(row => isFreeModel(row, now()))
+  const readyModels = () => currentModels().filter(row => (cooling.get(row.id) || 0) <= now())
+
+  function refresh() {
+    if (!config.aiEnabled || !config.openRouterApiKey) return Promise.resolve()
+    if (!refreshing) refreshing = selectModels(router, now()).then(result => {
+      models = result
+      paused = models.length ? null : 'NO_FREE_MODEL'
+    }).catch(error => {
+      if (error.code === 'INVALID_API_KEY') paused = error.code
+      else if (paused !== 'INVALID_API_KEY' && !currentModels().length) paused = 'NO_FREE_MODEL'
+    }).finally(() => { refreshing = null })
+    return refreshing
+  }
+
+  function start() {
+    if (!config.aiEnabled || !config.openRouterApiKey) return Promise.resolve()
+    if (!timer) {
+      timer = schedule(refresh, refreshInterval)
+      timer.unref?.()
+    }
+    return Promise.all([refresh(), restoreCooldowns()])
+  }
+
+  async function restoreCooldowns() {
+    const cutoff = now() - cooldown - 180000
+    const recent = await requests.find({ status: 'rate_limited', createdAt: { $gte: new Date(cutoff) } })
+      .select('modelId createdAt latencyMs').lean()
+    for (const row of recent) {
+      const expiry = +row.createdAt + (row.latencyMs || 0) + cooldown
+      if (expiry > now()) cooling.set(row.modelId, Math.max(expiry, cooling.get(row.modelId) || 0))
+    }
+  }
+
+  function stop() {
+    if (timer) cancel(timer)
+    timer = undefined
+  }
+
+  function pauseReason() {
+    if (paused) return paused
+    if (dailyPauseUntil > now()) return 'DAILY_LIMIT'
+    if (!currentModels().length) return 'NO_FREE_MODEL'
+    if (!readyModels().length) return 'RATE_LIMITED'
+    return null
+  }
+
+  async function reserve(request) {
+    const latest = await requests.findOne({}).sort({ createdAt: -1 }).select('createdAt').lean()
+    const remaining = Math.max(latest ? +latest.createdAt : -Infinity, lastCall) + spacing - now()
+    if (remaining > 0) await wait(remaining)
+    const startOfDay = Math.floor(now() / day) * day
+    const used = await requests.countDocuments({ createdAt: { $gte: new Date(startOfDay), $lt: new Date(startOfDay + day) } })
+    if (used >= config.aiDailyLimit) {
+      dailyPauseUntil = startOfDay + day
+      throw failure('DAILY_LIMIT')
+    }
+    if (paused === 'INVALID_API_KEY') throw failure(paused)
+    return requests.create({ ...request, status: 'error', errorCode: 'INTERRUPTED', createdAt: new Date(now()) })
+  }
+
+  async function attempt(model, input, request, task) {
+    const log = await reserve({ ...request, modelId: model.id })
+    const before = lastCall = now()
+    let response
+    let output
+    let errorCode
+    try {
+      response = await router.complete(model, task.prompt, input, now(), 180000)
+      output = !response.truncated && readOutput(task, response.rawResponse, input)
+      if (!output) errorCode = 'INVALID_OUTPUT'
+    } catch (error) {
+      errorCode = error.code || 'PROVIDER_ERROR'
+    }
+    if (errorCode === 'RATE_LIMITED') cooling.set(model.id, now() + cooldown)
+    if (errorCode === 'INVALID_API_KEY') paused = errorCode
+    const metadata = response ? {
+      rawResponse: response.rawResponse, providerName: response.providerName,
+      inputTokens: response.inputTokens, outputTokens: response.outputTokens,
+    } : {}
+    const status = output ? 'success' : errorCode === 'INVALID_OUTPUT' ? 'invalid_output' :
+      errorCode === 'RATE_LIMITED' ? 'rate_limited' : 'error'
+    await requests.updateOne({ _id: log._id }, {
+      $set: { ...metadata, status, ...(output && { output }), ...(errorCode && { errorCode }), latencyMs: now() - before },
+      ...(!errorCode && { $unset: { errorCode: '' } }),
+    })
+    if (output) return { output, modelId: model.id, requestId: String(log._id) }
+    return { errorCode }
+  }
+
+  async function analyze({ task, emailId, accountId, fileId, context = {} }) {
+    if (!config.aiEnabled) throw failure('AI_DISABLED')
+    const spec = tasks.get(task)
+    if (!spec) throw failure('INVALID_TASK')
+    const input = spec.input(context)
+    const promptVersion = spec.version
+    const document = task === 'analyze_resume_document' ? { accountId, fileId } : {}
+    if (task === 'analyze_resume_document' && (!accountId || !fileId || !emailId)) throw failure('ATTACHMENT_REQUIRED')
+    const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document })).digest('hex')
+    const cached = await requests.findOne({ task, inputHash, promptVersion, status: 'success' }).lean()
+    if (cached && (readOutput(spec, JSON.stringify(cached.output), input))) {
+      return { output: cached.output, modelId: cached.modelId, requestId: String(cached._id) }
+    }
+    if (refreshing) await refreshing
+    const reason = pauseReason()
+    if (reason) throw failure(reason)
+    let invalid = 0
+    for (const [index, model] of readyModels().slice(0, 3).entries()) {
+      const result = await attempt(model, input, { task, emailId, ...document, inputHash, promptVersion, attempt: index + 1 }, spec)
+      if (result.output) return result
+      if (result.errorCode === 'INVALID_API_KEY') throw failure(result.errorCode)
+      if (result.errorCode === 'INVALID_OUTPUT') invalid++
+    }
+    throw failure(invalid === 3 ? 'INVALID_OUTPUT' : pauseReason() || 'RETRY_LATER')
+  }
+
+  function run(request) {
+    const result = serial.then(() => analyze(request))
+    serial = result.catch(() => {})
+    return result
+  }
+
+  return { start, stop, refresh, run, pauseReason }
+}
+
+module.exports = { createBrainer }

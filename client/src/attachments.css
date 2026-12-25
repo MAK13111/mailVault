@@ -23,11 +23,19 @@ button:disabled { opacity: .55; cursor: default; }
 .file-table td:nth-child(2) { width: 25%; }
 .file-table tbody tr { cursor: pointer; }
 .viewer-grid { display: grid; border-top: 1px solid var(--outline-variant); gap: 1px; background: var(--outline-variant); }
-.viewer-pane { display: flex; flex-direction: column; gap: 16px; padding: 24px; min-width: 0; height: max(460px, calc(100vh - 280px)); }
-.viewer-pane:last-child { background: var(--surface-container-lowest); }
-.pane-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 500; }
-.document, .text-output { width: 100%; flex: 1; min-height: 0; }
+.viewer-pane { display: flex; flex-direction: column; gap: 16px; padding: 20px; min-width: 0; height: max(460px, calc(100vh - 280px)); background: var(--surface-container-lowest); }
+.viewer-pane-preview { background: var(--surface-container-low); }
+.viewer-pane-mail { background: var(--surface-container-lowest); }
+.pane-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
+.document, .text-output, .mail-body-output { width: 100%; flex: 1; min-height: 0; }
 .document { color-scheme: light; background: var(--document-paper); }
-.text-output { padding: 24px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font: 12px/1.65 var(--font-mono); background: var(--surface-container-low); }
-@media (min-width: 900px) { .viewer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.text-output { padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font: 12px/1.65 var(--font-mono); background: var(--surface-container-low); }
+.mail-body-output { padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font-size: 13px; line-height: 1.6; border: 1px solid var(--outline-variant); border-radius: var(--radius-control); background: var(--surface-container-low); }
+@media (min-width: 900px) and (max-width: 1199px) {
+  .viewer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .viewer-pane-mail { grid-column: 1 / -1; height: auto; max-height: 300px; }
+}
+@media (min-width: 1200px) {
+  .viewer-grid { grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.35fr) minmax(0, 1.15fr); }
+}
 @media (max-width: 540px) { .viewer-pane, .text-output { padding: 14px; } }

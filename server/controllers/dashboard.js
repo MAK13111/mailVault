@@ -1,5 +1,6 @@
 const { Email, SyncJob } = require('../models')
 const { accountId } = require('./library')
+const { analysisStats } = require('./analysis')
 const { kolkataDate } = require('../utils/dates')
 const { storagePath } = require('../utils/storage')
 
@@ -53,7 +54,7 @@ async function stats(config, now = new Date()) {
     extraction: { direct: 0, ocr: 0, queued: 0, failed: 0 },
     perDay: week(now), failedItems: 0, needsAttention: []
   }
-  if (!account) return result
+  if (!account) return { ...result, analysis: await analysisStats(config, account, now) }
   const days = new Map(result.perDay.map(day => [day.date, day]))
   const seen = new Set()
   for await (const mail of dashboardRows(account)) {
@@ -82,6 +83,7 @@ async function stats(config, now = new Date()) {
   result.extracted = result.extraction.direct + result.extraction.ocr
   result.needsAttention.sort((a, b) => b.receivedAt - a.receivedAt)
   result.failedItems = result.needsAttention.length
+  result.analysis = await analysisStats(config, account, now)
   return result
 }
 

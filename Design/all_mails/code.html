@@ -147,22 +147,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Shared Top Navigation Shell -->
     <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest">
       <div class="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
-        <div class="flex items-center gap-gutter-xl">
-          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm shrink-0">
             <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
             </span>
             <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">MailVault</span>
           </a>
           <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-xs">
-            <a href="../dashboard/Dashboard.html" class="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <a href="../dashboard/Dashboard.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
               <span data-design-text-token="label-lg">Dashboard</span>
             </a>
-            <a href="../all-mails/AllMails.html" aria-current="page" class="px-gutter-md py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg">
+            <a href="../all-mails/AllMails.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap">
               <span data-design-text-token="label-lg">All mails</span>
             </a>
-            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
               <span data-design-text-token="label-lg">Attachments &amp; OCR</span>
+            </a>
+            <a href="../categories/Categories.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Categories</span>
+            </a>
+            <a href="../resumes/Resumes.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Resumes</span>
+            </a>
+            <a href="../departments/Departments.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Departments</span>
             </a>
           </nav>
         </div>

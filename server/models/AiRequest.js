@@ -1,8 +1,10 @@
 const { Schema, model } = require('mongoose')
 
 const schema = new Schema({
-  task: { type: String, enum: ['classify', 'analyze_resume'], required: true },
-  emailId: { type: Schema.Types.ObjectId, ref: 'Email', required: true },
+  task: { type: String, enum: ['analyze_resume_document', 'rank_resumes'], required: true },
+  emailId: { type: Schema.Types.ObjectId, ref: 'Email', required() { return this.task !== 'rank_resumes' } },
+  accountId: { type: Schema.Types.ObjectId, ref: 'MailAccount' },
+  fileId: String,
   modelId: { type: String, required: true },
   providerName: String,
   promptVersion: { type: String, required: true },

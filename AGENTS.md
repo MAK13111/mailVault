@@ -19,7 +19,7 @@ For AI analysis, `PHASE2.md` overrides the other documents.
 - Mail access is read-only. Never send, delete, move or mark mails.
 - Never commit `.env` or `Storage/`. Never log keys, passwords or mail text.
 - Only Brainer may call an AI model, and only free models.
-- AI runs in two steps: classify first. Never analyze an `others` mail further.
+- Screen extracted attachments locally for the previous calendar month in Kolkata. Only send text that passes as a resume to Brainer. Rank saved profiles on demand.
 - Keep all prompt text in `server/utils/brainer/prompts.js`. That file contains
   only prompts and their versions, no logic.
 - Do not break Phase 1. Its tests must keep passing.
@@ -37,12 +37,11 @@ For AI analysis, `PHASE2.md` overrides the other documents.
 
 1. Models, indexes, `emails.isBulk`, departments and their API
 2. Brainer: `prompts.js`, model selection, OpenRouter call, masking, validation
-3. AI queue, rules and categorization
-4. Department rule, candidates and rating
+3. Previous-month attachment screening and resume analysis queue
+4. Save model-selected departments, candidate profiles and section scores
 5. Remaining APIs from `PHASE2.md` section 8, including `GET /api/stats`
 6. Backend tests from `PHASE2.md` section 13
-7. One real run on 20 mails. Stop and wait for my review
-8. After I approve, process all old mails
+7. Keep AI off until the owner approves a live run. Limit that run to the previous calendar month.
 
 Keep `AI_ENABLED=false` until step 7 and until I turn it on.
 

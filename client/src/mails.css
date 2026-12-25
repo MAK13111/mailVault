@@ -21,4 +21,5 @@
 .mail-identity dd { font-family: var(--font-mono); }
 .mail-identity dd + dt { margin-top: 8px; }
 .mail-file { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: var(--radius-control); color: var(--on-primary); background: var(--primary); }
-@media (min-width: 960px) { .mail-grid { grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); } }
+@media (min-width: 960px) { .mail-grid { grid-template-columns: minmax(0, 2.2fr) minmax(320px, 1fr); } }
+@media (min-width: 1440px) { .mail-grid { grid-template-columns: minmax(0, 2.6fr) minmax(380px, 480px); } }

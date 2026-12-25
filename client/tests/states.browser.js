@@ -33,6 +33,16 @@ export async function checkStates(page, url) {
       await page.getByRole('button', { name: dark ? 'Switch to dark mode' : 'Switch to light mode' }).click()
     }
     assert.equal(await page.locator('html.dark').count(), Number(dark))
+    const panel = page.getByRole('main').locator('.panel').first()
+    await panel.waitFor()
+    const appearance = await panel.evaluate(element => ({
+      background: window.getComputedStyle(document.body).backgroundColor,
+      card: window.getComputedStyle(element).backgroundColor,
+      shadow: window.getComputedStyle(element).boxShadow,
+    }))
+    assert.notEqual(appearance.card, appearance.background)
+    assert.equal(appearance.shadow === 'none', dark, 'card shadow should be visible in light mode')
+    assert.equal(appearance.background, dark ? 'rgb(18, 19, 22)' : 'rgb(240, 244, 250)')
     const ratios = await page.evaluate(() => {
       const style = window.getComputedStyle(document.documentElement)
       const canvas = document.createElement('canvas')
@@ -49,6 +59,7 @@ export async function checkStates(page, url) {
       }
       return [
         ['on-background', 'background'], ['on-surface-variant', 'surface-container-low'],
+        ['on-surface', 'surface-container-lowest'],
         ['on-primary', 'primary'], ['on-primary-container', 'primary-container'],
         ['on-secondary-container', 'secondary-container'], ['on-error-container', 'error-container'],
         ['on-warning-container', 'warning-container'], ['on-success-container', 'success-container'],

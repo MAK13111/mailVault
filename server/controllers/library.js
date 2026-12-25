@@ -20,6 +20,7 @@ function publicMail(mail) {
   const record = publicRecord(mail)
   delete record.bulkHeaders
   delete record.bulkHeadersNotFoundAt
+  delete record.aiQueuedAt
   return { ...record, folder: mail.direction === 'sent' ? 'Sent' : 'INBOX', folderPath: mail.folder }
 }
 

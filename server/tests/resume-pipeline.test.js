@@ -1,0 +1,197 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const mongoose = require('mongoose')
+const { once } = require('node:events')
+const { createApp } = require('../server')
+const { MongoMemoryServer } = require('mongodb-memory-server-core')
+const { Email, Attachment, ExtractedContent, MailAccount, Candidate, MailAnalysis, AiRequest, ResumeDocument } = require('../models')
+const { createResumeQueue } = require('../utils/resumeQueue')
+const { createBrainer } = require('../utils/brainer')
+const { resetLegacyAi } = require('../utils/resetLegacyAi')
+const { pruneAiSchema } = require('../utils/pruneAiSchema')
+const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('../utils/dates')
+const { resumePriority, refreshLowResumePriorities } = require('../utils/resumePriority')
+const { isResume } = require('../utils/resumeScreen')
+const { parseResume, parseRanking } = require('../utils/brainer/resumeOutput')
+const { candidates, rankCandidates, analysisStats } = require('../controllers/analysis')
+const { RESUME_VERSION } = require('../utils/brainer/prompts')
+
+const resume = 'Jane Fixture\nProfessional Experience\nCommissioned industrial automation systems. Education\nDiploma in Engineering. Technical Skills\nPLC and controls.'
+const now = () => new Date('2026-01-07T10:00:00Z')
+const section = { score: 74, items: ['PLC'], reason: 'Project evidence' }
+const person = { name: 'Jane Fixture', overallScore: 75, experienceYears: 3, departmentId: null,
+  workMode: 'not_stated', fieldWork: 'not_stated', workLocation: null,
+  sections: { skills: section, strengths: section, experience: section, projects: section, industryRelevance: section },
+}
+
+test('uses the entire previous calendar month in Kolkata and validates AI section scores', () => {
+  assert.deepEqual(previousCalendarMonth(now()), {
+    $gte: new Date('2025-11-30T18:30:00Z'), $lt: new Date('2025-12-31T18:30:00Z'),
+  })
+  assert.deepEqual(currentAndPreviousCalendarMonth(now()), {
+    $gte: new Date('2025-11-30T18:30:00Z'), $lt: new Date('2026-01-31T18:30:00Z'),
+  })
+  assert.equal(resumePriority(49), 'low')
+  assert.equal(resumePriority(50), 'worth_a_look')
+  assert.equal(resumePriority(69), 'worth_a_look')
+  assert.equal(resumePriority(70), 'view_first')
+  assert.equal(isResume(resume), true)
+  assert.equal(isResume('Invoice. ' + 'Generic billing and payment details. '.repeat(10)), false)
+  assert.equal(isResume('Resume'), false)
+  assert.equal(parseResume(JSON.stringify({ candidates: [person] }), { departments: [] }).candidates[0].overallScore, 75)
+  const bad = { ...person, sections: { ...person.sections, skills: { ...section, score: 0 } } }
+  assert.equal(parseResume(JSON.stringify({ candidates: [bad] }), { departments: [] }), null)
+  assert.equal(parseRanking(JSON.stringify({ ranking: [{ id: 'unseen', score: 90, reason: 'Fixture' }] }),
+    { candidates: [{ id: 'saved' }] }), null)
+})
+
+test('screens attachments locally, deduplicates, keeps corrections and clears only legacy AI results', async t => {
+  const mongo = await MongoMemoryServer.create({ binary: { version: '8.3.16' } })
+  t.after(async () => { await mongoose.disconnect(); await mongo.stop() })
+  await mongoose.connect(mongo.getUri())
+  await ResumeDocument.init()
+  const config = { mailUser: 'fixture@example.test', imapHost: 'imap.example.test', imapPort: 993, now,
+    aiEnabled: true, aiBackfillApproved: true, resumeIndustries: 'Industrial automation' }
+  const account = await MailAccount.create({ email: config.mailUser, connectionStatus: 'connected', imapHost: config.imapHost, imapPort: config.imapPort })
+  const mail = (uid, receivedAt) => Email.create({ accountId: account._id, folder: 'Inbox', uidValidity: '1', uid,
+    direction: 'received', receivedAt, bodyText: 'INBOX BODY MUST NEVER BE SENT', processingStatus: 'done' })
+  const part = (email, fileId, partId) => Attachment.create({ emailId: email._id, fileId, uid: email.uid, partId,
+    downloadStatus: 'done', extractionStatus: 'extracted' })
+  const [eligible, duplicate, tooOld, tooNew] = await Promise.all([
+    mail(1, '2025-12-12T15:00:00Z'), mail(2, '2025-12-10T15:00:00Z'),
+    mail(3, '2025-11-30T18:29:59Z'), mail(4, '2025-12-31T18:30:00Z'),
+  ])
+  await Promise.all([part(eligible, 'file_a', '1'), part(eligible, 'file_b', '2'),
+    part(duplicate, 'file_a', '1'), part(tooOld, 'file_old', '1'), part(tooNew, 'file_new', '1')])
+  await ExtractedContent.insertMany([
+    { fileId: 'file_a', text: resume, method: 'pdf_text' },
+    { fileId: 'file_b', text: 'Invoice. ' + 'Billing details and payment history. '.repeat(10), method: 'pdf_text' },
+    { fileId: 'file_old', text: resume, method: 'pdf_text' }, { fileId: 'file_new', text: resume, method: 'pdf_text' },
+  ])
+  const departmentId = new mongoose.Types.ObjectId()
+  await MailAnalysis.insertMany([{ emailId: eligible._id, category: 'resume', categorySource: 'user', status: 'done' },
+    { emailId: tooOld._id, category: 'resume', categorySource: 'ai', status: 'done' }])
+  await Candidate.insertMany([
+    { sourceKey: 'legacy-manual', name: person.name, fileId: 'file_a', emailIds: [eligible._id],
+      departmentSource: 'user', departmentId, skills: ['Old guess'], rating: 9 },
+    { sourceKey: 'legacy-ai', name: 'Old guess', emailIds: [tooOld._id], departmentSource: 'ai', rating: 9 },
+  ])
+  await AiRequest.collection.insertOne({ task: 'analyze_mail', emailId: eligible._id, modelId: 'fake:free', promptVersion: 'old',
+    inputHash: 'fixture', attempt: 1, status: 'success', output: { fixture: true }, rawResponse: 'raw fixture' })
+  const calls = []
+  const brainer = createBrainer({ ...config, aiDailyLimit: 1000, openRouterApiKey: 'fixture' }, {
+    async fetcher(url, options) {
+      const json = new URL(url).pathname.endsWith('/models/user')
+        ? { data: [{ id: 'fixture:free', pricing: { prompt: '0', completion: '0' },
+            architecture: { input_modalities: ['text'], output_modalities: ['text'] },
+            supported_parameters: ['response_format'], context_length: 8000,
+            benchmarks: { artificial_analysis: { intelligence_index: 1 } } }] }
+        : { choices: [{ message: { content: JSON.stringify({ candidates: [person] }) } }] }
+      if (options.body) calls.push(JSON.parse(options.body))
+      return { status: 200, ok: true, json: async () => json }
+    },
+  })
+  await brainer.start()
+  t.after(() => brainer.stop())
+  const queue = createResumeQueue({ ...config, brainer })
+  await queue.recover()
+  await queue.recover()
+  assert.equal(calls.length, 1)
+  const payload = JSON.parse(calls[0].messages[1].content)
+  assert.equal(payload.text, resume)
+  assert.equal(payload.body, undefined)
+  assert.match(calls[0].messages[0].content, /overallScore/)
+  const document = await ResumeDocument.findOne({ fileId: 'file_a' }).lean()
+  assert.equal(document.status, 'done')
+  const request = await AiRequest.findById(document.aiRequestId).lean()
+  assert.equal(request.fileId, 'file_a')
+  assert.deepEqual(request.output.candidates[0].sections, person.sections)
+  const repaired = await Attachment.create({ emailId: duplicate._id, fileId: 'file_repaired', uid: duplicate.uid,
+    partId: '2', downloadStatus: 'done', extractionStatus: 'failed' })
+  await queue.recover()
+  assert.equal(calls.length, 1)
+  await ExtractedContent.create({ fileId: 'file_repaired', text: 'Quotation. ' + 'Product information. '.repeat(12), method: 'pdf_text' })
+  await Attachment.updateOne({ _id: repaired._id }, { $set: { extractionStatus: 'extracted' } })
+  await queue.recover()
+  assert.equal(calls.length, 1)
+  assert.equal(await ResumeDocument.countDocuments({ status: 'ignored' }), 2)
+  const saved = await Candidate.findOne({ analysisVersion: RESUME_VERSION }).lean()
+  assert.equal(saved.resumeProfile.overallScore, 75)
+  assert.equal(saved.departmentId.toString(), departmentId.toString())
+  assert.equal(saved.emailIds.length, 2)
+  assert.equal((await MailAnalysis.findOne({ emailId: eligible._id })).categorySource, 'user')
+  assert.equal(await MailAnalysis.countDocuments({ emailId: { $in: [tooOld._id, tooNew._id] }, analysisVersion: RESUME_VERSION }), 0)
+
+  const listConfig = { ...config, resumeOnly: true }
+  assert.equal((await candidates(listConfig, { skill: 'plc', minScore: '75' })).total, 1)
+  assert.equal((await candidates(listConfig, { skill: 'PLC.*' })).total, 0)
+  assert.equal((await candidates(listConfig, { minScore: '76' })).total, 0)
+  const ranked = await rankCandidates({ ...listConfig, brainer: {
+    async run(input) {
+      assert.equal(input.task, 'rank_resumes')
+      assert.equal(input.context.candidates.length, 1)
+      assert.equal(input.context.candidates[0].name, undefined)
+      assert.equal(input.context.candidates[0].sections.experience.score, 74)
+      return { output: { ranking: [{ id: saved.id ?? String(saved._id), score: 87, reason: 'Controls experience' }] } }
+    },
+  } }, { role: 'PLC commissioning' })
+  assert.equal(ranked.ranking[0].name, person.name)
+  assert.equal((await Candidate.findById(saved._id)).resumeProfile.overallScore, 75)
+
+  const preview = await resetLegacyAi(false)
+  assert.equal(preview.applied, false)
+  assert.equal(preview.generatedCandidateProfiles, 1)
+  assert.equal(await Candidate.countDocuments(), 3)
+  await resetLegacyAi(true)
+  assert.equal(await Candidate.countDocuments(), 2)
+  assert.equal(await AiRequest.countDocuments(), 1)
+  const corrected = await Candidate.findOne({ sourceKey: 'legacy-manual' }).lean()
+  assert.equal(corrected.departmentId.toString(), departmentId.toString())
+  assert.equal(corrected.rating, undefined)
+  assert.equal(corrected.skills, undefined)
+  assert.equal(await Email.countDocuments(), 4)
+  assert.equal(await ExtractedContent.countDocuments(), 5)
+  assert.equal((await MailAnalysis.findOne({ emailId: eligible._id })).categorySource, 'user')
+  await Candidate.collection.updateOne({ _id: saved._id }, { $set: { rating: 7.5, ratingBreakdown: { skills: 5 } } })
+  await Email.collection.updateOne({ _id: eligible._id }, { $set: { aiQueuedAt: new Date() } })
+  await Candidate.collection.createIndex({ departmentId: 1, rating: -1 })
+  assert.equal((await pruneAiSchema(false)).documentsWithRetiredFields.candidates, 1)
+  await pruneAiSchema(true)
+  assert.equal((await pruneAiSchema(false)).oldRatingIndexPresent, false)
+  assert.equal((await Candidate.collection.findOne({ _id: saved._id })).rating, undefined)
+  assert.equal((await Candidate.findById(saved._id)).resumeProfile.overallScore, 75)
+  assert.equal((await Email.findById(eligible._id)).bodyText, 'INBOX BODY MUST NEVER BE SENT')
+  const nonResumeMail = await mail(5, '2026-01-05T15:00:00Z')
+  await part(nonResumeMail, 'file_b', '1')
+  const server = createApp('http://localhost:5173', { ...listConfig, brainer, aiQueue: queue }).listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port + '/api'
+  const response = await fetch(base + '/ai/score-resumes', { method: 'POST' })
+  assert.equal(response.status, 202)
+  const job = await response.json()
+  assert.equal(job.from, '2025-11-30T18:30:00.000Z')
+  assert.equal(job.until, '2026-01-31T18:30:00.000Z')
+  await queue.recover()
+  assert.equal(calls.length, 2)
+  assert.equal(await ResumeDocument.countDocuments({ status: 'done' }), 2)
+  assert.equal(await AiRequest.countDocuments({ fileId: 'file_old' }), 0)
+  assert.equal(await AiRequest.countDocuments({ fileId: 'file_new' }), 1)
+  assert.ok((await MailAccount.findById(account._id)).resumeScoring.completedAt)
+  const dashboard = await analysisStats({ ...listConfig, brainer }, account._id, now())
+  assert.deepEqual(dashboard.categoryCounts, { resume: 3, others: 1 })
+  assert.equal(dashboard.ai.done, 4)
+  assert.equal(dashboard.ai.pending, 0)
+  assert.ok(dashboard.ai.scoreRun.completedAt)
+  assert.equal(dashboard.byDepartment.reduce((sum, row) => sum + row.count, 0), 2)
+  assert.equal((await MailAnalysis.findOne({ emailId: tooOld._id }).lean()), null)
+  await queue.scorePreviousTwoMonths()
+  await queue.recover()
+  assert.equal(calls.length, 2)
+  await Candidate.updateOne({ _id: saved._id }, { $set: { 'resumeProfile.overallScore': 49, priority: 'worth_a_look' } })
+  assert.equal((await refreshLowResumePriorities()).modifiedCount, 1)
+  const migrated = await Candidate.findById(saved._id).lean()
+  assert.equal(migrated.resumeProfile.overallScore, 49)
+  assert.equal(migrated.priority, 'low')
+  await queue.stop()
+})

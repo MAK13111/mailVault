@@ -4,6 +4,7 @@ const net = require('node:net')
 const { once } = require('node:events')
 const { createInterface } = require('node:readline')
 const { ImapFlow } = require('imapflow')
+const { bulkHeaderNames } = require('../utils/bulkHeaders')
 const { openFolder } = require('../utils/mail')
 
 test('ImapFlow issues EXAMINE and PEEK on loopback, without changing flags', { timeout: 30000 }, async t => {
@@ -30,6 +31,12 @@ test('ImapFlow issues EXAMINE and PEEK on loopback, without changing flags', { t
         reply('* BYE closing')
       } else if (verb === 'UID' && / UID FETCH /i.test(line)) {
         const uid = Number(line.split(' ')[3])
+        if (/BODY\.PEEK\[HEADER\.FIELDS/i.test(line)) {
+          const fields = line.match(/HEADER\.FIELDS \(.*?\)/i)[0]
+          const headers = 'List-Id: <fixture.example>\r\n\r\n'
+          reply('* ' + uid + ' FETCH (UID ' + uid + ' BODY[' + fields + '] {' + headers.length + '}\r\n' + headers + ')')
+          return reply(tag + ' OK complete')
+        }
         const body = 'Sample message ' + uid
         if (/BODY\[\]/i.test(line)) seen[uid - 1] = true
         const flags = seen[uid - 1] ? '\\Seen' : ''
@@ -50,6 +57,12 @@ test('ImapFlow issues EXAMINE and PEEK on loopback, without changing flags', { t
   })
   await client.connect()
   assert.equal(await openFolder(client, 'INBOX'), '123')
+  const [headerOnly] = await client.fetchAll('1', { uid: true, headers: bulkHeaderNames }, { uid: true })
+  assert.match(String(headerOnly.headers), /List-Id: <fixture.example>/)
+  assert.equal(headerOnly.source, undefined)
+  const headerCommand = commands.find(line => /BODY\.PEEK\[HEADER\.FIELDS/i.test(line))
+  assert.ok(headerCommand)
+  for (const name of bulkHeaderNames) assert.ok(headerCommand.toLowerCase().includes(name))
   for (const uid of [1, 2]) {
     const mail = await client.fetchOne(uid, { flags: true, source: true }, { uid: true })
     assert.equal(mail.source.toString(), 'Sample message ' + uid)

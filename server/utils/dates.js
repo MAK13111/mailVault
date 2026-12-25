@@ -33,4 +33,17 @@ function kolkataDate(value) {
   return new Date(+value + offset).toISOString().slice(0, 10)
 }
 
-module.exports = { parseRange, searchRange, inRange, kolkataDate }
+function calendarMonthStart(now, shift) {
+  const [year, month] = kolkataDate(now).split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1 + shift, 1) - offset)
+}
+
+function previousCalendarMonth(now = new Date()) {
+  return { $gte: calendarMonthStart(now, -1), $lt: calendarMonthStart(now, 0) }
+}
+
+function currentAndPreviousCalendarMonth(now = new Date()) {
+  return { $gte: calendarMonthStart(now, -1), $lt: calendarMonthStart(now, 1) }
+}
+
+module.exports = { currentAndPreviousCalendarMonth, previousCalendarMonth, parseRange, searchRange, inRange, kolkataDate }

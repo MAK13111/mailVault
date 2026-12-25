@@ -2,8 +2,12 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const models = require('../models')
 
-test('collection names, index order and uniqueness follow TRD section 5', () => {
+test('collection names, index order and uniqueness follow the TRD and Phase 2 schema', () => {
   const expected = {
+    departments: ['!name'],
+    mail_analysis: ['!emailId', 'category', 'status'],
+    candidates: ['!sourceKey', 'departmentId resumeProfile.overallScore', 'priority'],
+    resume_documents: ['!accountId fileId'],
     ai_requests: ['inputHash promptVersion status', 'emailId', 'createdAt'],
     mail_accounts: ['!email imapHost imapPort'],
     sync_jobs: ['runId', 'accountId status'],

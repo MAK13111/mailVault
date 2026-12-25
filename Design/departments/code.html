@@ -1,0 +1,379 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Departments — MailVault</title>
+  <script>
+    try {
+      if (localStorage.getItem('mailvault-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#95002A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFE4E8',
+        'light-on-primary-container': '#67001B',
+        'light-secondary': '#006781',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F2FE',
+        'light-on-secondary-container': '#003544',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F9FAFB',
+        'light-on-background': '#111827',
+        'light-surface': '#F9FAFB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container': '#E5E7EB',
+        'light-surface-container-high': '#D1D5DB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#4B5563',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#FB7185',
+        'dark-on-primary': '#4C0519',
+        'dark-primary-container': '#881337',
+        'dark-on-primary-container': '#FFE4E6',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#082F49',
+        'dark-secondary-container': '#0C4A6E',
+        'dark-on-secondary-container': '#E0F2FE',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#121316',
+        'dark-on-background': '#F3F4F6',
+        'dark-surface': '#121316',
+        'dark-surface-container-lowest': '#181A1F',
+        'dark-surface-container-low': '#1E2026',
+        'dark-surface-container': '#262930',
+        'dark-surface-container-high': '#32363F',
+        'dark-on-surface': '#F3F4F6',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#6B7280',
+        'dark-outline-variant': '#2E323B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Top Navigation Shell -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest">
+      <div class="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm shrink-0">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">MailVault</span>
+          </a>
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-xs">
+            <a href="../dashboard/Dashboard.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="../all-mails/AllMails.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">All mails</span>
+            </a>
+            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Attachments &amp; OCR</span>
+            </a>
+            <a href="../categories/Categories.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Categories</span>
+            </a>
+            <a href="../resumes/Resumes.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Resumes</span>
+            </a>
+            <a href="../departments/Departments.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap">
+              <span data-design-text-token="label-lg">Departments</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-sm">Read-only</span>
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">wifi</span>
+            <span data-design-text-token="label-sm">Online</span>
+          </span>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light and dark theme" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+            <span id="theme-label" data-design-text-token="label-sm" class="font-label text-label-sm">Dark</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
+            Departments &amp; skill rules
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Manage departments and matching skills. Saving changes recalculates candidate ratings locally without calling an AI model.
+          </p>
+        </div>
+
+        <button id="toggle-add-dept" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Add department</span>
+        </button>
+      </section>
+
+      <!-- Add Department Inline Form -->
+      <section id="add-dept-panel" hidden class="p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-wrap items-end gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs flex-1 min-w-[200px]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Department name</span>
+          <input id="new-dept-name" type="text" placeholder="e.g. Embedded Firmware" class="rounded px-gutter-md py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-body text-body-md">
+        </label>
+        <label class="flex flex-col gap-gutter-xs flex-1 min-w-[260px]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Starting skills (comma-separated)</span>
+          <input id="new-dept-skills" type="text" placeholder="C, RTOS, STM32, SPI, I2C" class="rounded px-gutter-md py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-body text-body-md">
+        </label>
+        <button id="create-dept-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">Create</span>
+        </button>
+      </section>
+
+      <!-- Department Cards Grid -->
+      <section id="dept-grid" class="grid grid-cols-1 md:grid-cols-3 items-stretch gap-gutter-md">
+        <!-- Robotics & Automation -->
+        <article class="dept-card h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Robotics &amp; Automation</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">39 candidates · Priority rule #1</span>
+              </div>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm"><span data-design-text-token="label-sm">active</span></span>
+            </header>
+
+            <div class="skills-list flex flex-wrap gap-gutter-xs">
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">PLC</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove PLC">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">SCADA</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove SCADA">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">robotics</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove robotics">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">ROS</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove ROS">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">Arduino</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove Arduino">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">sensors</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove sensors">×</button></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-xs">
+              <input type="text" placeholder="Add skill..." class="skill-input flex-1 rounded px-gutter-sm py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-mono text-mono-sm">
+              <button type="button" class="add-skill-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">Add</span></button>
+            </div>
+            <button type="button" class="recalc-btn w-full px-gutter-md py-gutter-xs rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm hover:opacity-90">
+              <span data-design-text-token="label-sm">Save &amp; recalculate ratings</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Software Developer -->
+        <article class="dept-card h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Software Developer</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">74 candidates · Beyond MERN</span>
+              </div>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm"><span data-design-text-token="label-sm">active</span></span>
+            </header>
+
+            <div class="skills-list flex flex-wrap gap-gutter-xs">
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">programming</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove programming">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">data structures</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove data structures">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">Git</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove Git">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">SQL</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove SQL">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">APIs</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove APIs">×</button></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-xs">
+              <input type="text" placeholder="Add skill..." class="skill-input flex-1 rounded px-gutter-sm py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-mono text-mono-sm">
+              <button type="button" class="add-skill-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">Add</span></button>
+            </div>
+            <button type="button" class="recalc-btn w-full px-gutter-md py-gutter-xs rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm hover:opacity-90">
+              <span data-design-text-token="label-sm">Save &amp; recalculate ratings</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Full Stack MERN -->
+        <article class="dept-card h-full p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Full Stack MERN</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">58 candidates · Only MERN skills</span>
+              </div>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm"><span data-design-text-token="label-sm">active</span></span>
+            </header>
+
+            <div class="skills-list flex flex-wrap gap-gutter-xs">
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">MongoDB</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove MongoDB">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">Express</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove Express">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">React</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove React">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">Node.js</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove Node.js">×</button></span>
+              <span class="skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm"><span data-design-text-token="mono-sm">JavaScript</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove JavaScript">×</button></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-xs">
+              <input type="text" placeholder="Add skill..." class="skill-input flex-1 rounded px-gutter-sm py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-mono text-mono-sm">
+              <button type="button" class="add-skill-btn px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">Add</span></button>
+            </div>
+            <button type="button" class="recalc-btn w-full px-gutter-md py-gutter-xs rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm hover:opacity-90">
+              <span data-design-text-token="label-sm">Save &amp; recalculate ratings</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggleBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+
+      function syncThemeUI() {
+        const isDark = root.classList.contains('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      }
+      syncThemeUI();
+
+      toggleBtn.addEventListener('click', function () {
+        root.classList.toggle('dark');
+        const isDark = root.classList.contains('dark');
+        try { localStorage.setItem('mailvault-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        syncThemeUI();
+      });
+
+      const addPanel = document.getElementById('add-dept-panel');
+      document.getElementById('toggle-add-dept').addEventListener('click', function () {
+        addPanel.toggleAttribute('hidden');
+      });
+
+      document.getElementById('dept-grid').addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-skill')) {
+          const chip = e.target.closest('.skill-chip');
+          if (chip) chip.remove();
+        }
+        if (e.target.closest('.add-skill-btn')) {
+          const card = e.target.closest('.dept-card');
+          const input = card.querySelector('.skill-input');
+          const val = input.value.trim();
+          if (!val) return;
+          const chip = document.createElement('span');
+          chip.className = 'skill-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm';
+          chip.innerHTML = '<span data-design-text-token="mono-sm">' + val + '</span><button type="button" class="remove-skill text-light-on-surface-variant hover:text-light-error dark:text-dark-on-surface-variant dark:hover:text-dark-error" aria-label="Remove ' + val + '">×</button>';
+          card.querySelector('.skills-list').appendChild(chip);
+          input.value = '';
+        }
+        if (e.target.closest('.recalc-btn')) {
+          const btn = e.target.closest('.recalc-btn');
+          btn.querySelector('span').textContent = 'Ratings recalculated';
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,7 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Download } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Copy, Download, ExternalLink } from 'lucide-react'
 import { apiBase } from './connection'
-import { request, lowConfidence, status } from './attachmentApi'
+import { dateTime, request, lowConfidence, status } from './attachmentApi'
+import { ErrorNotice, Loading, useResource } from './Resource'
+
+function MailPane({ emailId }) {
+  const resource = useResource(emailId ? '/emails/' + encodeURIComponent(emailId) : null)
+  const mail = resource.data
+  return <div className="viewer-pane viewer-pane-mail" aria-label="Email content">
+    <div className="pane-heading"><span>Email content</span>
+      {emailId && <Link className="outline-action" to={'/mails?id=' + encodeURIComponent(emailId)}>
+        <ExternalLink size={13} aria-hidden="true"/>Open in All mails
+      </Link>}
+    </div>
+    {!emailId ? <p className="muted text-[13px]">Linked email unavailable.</p>
+      : resource.error ? <ErrorNotice resource={resource}/>
+      : !mail ? <Loading label="email content"/>
+      : <>
+        <div className="space-y-1 wrap-anywhere">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="pill read-only">{mail.folder === 'INBOX' ? 'Inbox' : mail.folder || 'Mail'}</span>
+            {mail.receivedAt && <span className="muted font-mono">{dateTime.format(new Date(mail.receivedAt))} IST</span>}
+          </div>
+          <h3 className="text-sm font-semibold leading-snug">{mail.subject || '(No subject)'}</h3>
+          <p className="muted text-xs">
+            From: {mail.fromName ? mail.fromName + ' ' : ''}{mail.fromEmail || 'Unknown'}
+          </p>
+          {!!mail.toEmails?.length && <p className="muted text-xs">To: {mail.toEmails.join(', ')}</p>}
+        </div>
+        <div tabIndex={0} aria-label="Email body text" className="mail-body-output">
+          {mail.bodyText || 'No plain text available.'}
+        </div>
+      </>}
+  </div>
+}
 
 function Preview({ file }) {
   const [error, setError] = useState('')
@@ -38,8 +71,8 @@ function Preview({ file }) {
     }
   }, [raw, type, attempt])
   const unavailable = !raw || type === 'doc'
-  return <div className="viewer-pane bg-(--surface-container-low)">
-    <div className="pane-heading">Original file preview
+  return <div className="viewer-pane viewer-pane-preview">
+    <div className="pane-heading"><span>Original file preview</span>
       {raw && <a className="outline-action" href={url || raw} download={file.originalName}><Download size={14}/>Download</a>}
     </div>
     {unavailable || error ? <div className="panel grid place-content-center gap-3 text-center grow">
@@ -65,10 +98,10 @@ function TextPane({ file }) {
     }
   }
   return <div className="viewer-pane">
-    <div className="pane-heading">Extracted text
+    <div className="pane-heading"><span>Extracted text</span>
       <button className="outline-action" disabled={!file.text} onClick={copyText}><Copy size={14}/><span aria-live="polite">{copy}</span></button>
     </div>
-    {lowConfidence(file) && <p className="offline p-3 rounded-control" role="status">Low OCR confidence ({file.ocrConfidence}%). Check the original before using this text.</p>}
+    {lowConfidence(file) && <p className="error p-3 rounded-control" role="status">Low OCR confidence ({file.ocrConfidence}%). Check the original before using this text.</p>}
     <pre tabIndex={0} aria-label="Extracted text" className="text-output">{file.text || (status(file) === 'Queued' ? 'Waiting for extraction...' : 'No extracted text available.')}</pre>
   </div>
 }
@@ -102,7 +135,7 @@ export default function Viewer({ file, path, refresh, badge }) {
         <span>{file.mailCount} {file.mailCount === 1 ? 'mail' : 'mails'}</span>
       </div>}
       <div className="flex gap-2 ml-auto flex-wrap">{badge}
-        {file.method && <span className="pill read-only">{file.method === 'ocr' ? 'OCR' + (file.ocrConfidence == null ? '' : ' ' + file.ocrConfidence + '%') : 'Direct'}</span>}
+        {file.method && <span className={'pill ' + (file.method === 'ocr' && Number.isFinite(file.ocrConfidence) ? (file.ocrConfidence < 50 ? 'error' : file.ocrConfidence < 80 ? 'offline' : 'online') : 'read-only')}>{file.method === 'ocr' ? 'OCR' + (file.ocrConfidence == null ? '' : ' ' + file.ocrConfidence + '%') : 'Direct'}</span>}
       </div>
     </header>
     {(retryable || label === 'Rejected') && <div className="error flex items-center flex-wrap gap-4 px-6 py-3 wrap-anywhere" role="alert">
@@ -112,6 +145,6 @@ export default function Viewer({ file, path, refresh, badge }) {
       </button>}
       {failure}
     </div>}
-    <div className="viewer-grid"><Preview key={file.fileId} file={file}/><TextPane file={file}/></div>
+    <div className="viewer-grid"><MailPane emailId={file.emailId}/><Preview key={file.fileId} file={file}/><TextPane file={file}/></div>
   </article>
 }

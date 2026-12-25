@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { RefreshCw } from 'lucide-react'
+import { BadgeCheck, RefreshCw } from 'lucide-react'
 import { request } from './attachmentApi'
 import { ErrorNotice, Loading, useResource } from './Resource'
-import { Charts, Metrics } from './DashboardCharts'
+import { AiProgressBar, AnalysisCharts, Charts, Metrics } from './DashboardCharts'
 import { retryRequest } from './dashboardData'
 import './dashboard.css'
 
@@ -93,26 +93,39 @@ export default function Dashboard({ connection }) {
   const refresh = useCallback(() => setRevision(n => n + 1), [])
 
   useEffect(() => {
-    document.title = 'Mailbox archive dashboard | MailVault'
+    document.title = 'Mailbox & AI analysis dashboard | MailVault'
     window.scrollTo(0, 0)
   }, [])
   useEffect(() => {
-    if (!stats?.extraction.queued || resource.refreshing) return
+    const run = stats?.analysis?.ai?.scoreRun
+    if ((!stats?.extraction.queued && !(run && !run.completedAt)) || resource.refreshing) return
     const timer = setTimeout(refresh, 5000)
     return () => clearTimeout(timer)
   }, [stats, resource.refreshing, refresh])
 
+  const analysis = stats?.analysis
   return <div className="space-y-8">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1>Mailbox archive dashboard</h1>
-        {stats && <p className="mt-2 muted wrap-anywhere">Account: <span className="text-xs font-mono text-(--on-surface)">{stats.accountEmail}</span> &middot; Totals, charts and failed items from saved data</p>}
+        <h1>Mailbox &amp; AI analysis dashboard</h1>
+        {stats && <p className="mt-2 muted wrap-anywhere">Account: <span className="text-xs font-mono text-(--on-surface)">{stats.accountEmail}</span> &middot; {analysis ? 'Archive totals, AI categories, department split, and failed items' : 'Totals, charts and failed items from saved data'}</p>}
       </div>
-      <Link to="/mails" className="primary-action"><RefreshCw size={15} aria-hidden="true"/>Open all mails</Link>
+      <div className="flex flex-wrap items-center gap-2">
+        {analysis ? (
+          <>
+            <Link to="/mails" className="outline-action py-2 px-3 text-[13px]"><RefreshCw size={14} aria-hidden="true"/>Open all mails</Link>
+            <Link to="/resumes?priority=view_first" className="primary-action"><BadgeCheck size={15} aria-hidden="true"/>Review top candidates ({analysis.unviewedViewFirst.toLocaleString('en-IN')})</Link>
+          </>
+        ) : (
+          <Link to="/mails" className="primary-action"><RefreshCw size={15} aria-hidden="true"/>Open all mails</Link>
+        )}
+      </div>
     </div>
     {resource.error ? <ErrorNotice resource={resource}/> : !stats ? <Loading label="dashboard"/> : <>
       {!stats.savedMails && <p className="panel p-5">No saved mail yet. <Link className="underline" to="/mails">Choose dates and start a sync</Link></p>}
       <Metrics stats={stats}/>
+      {analysis && <AiProgressBar ai={analysis.ai} onRetried={refresh}/>}
+      {analysis && <AnalysisCharts analysis={analysis}/>}
       <Charts stats={stats}/>
       <Failures items={stats.needsAttention} connection={connection} refresh={refresh} refreshing={resource.refreshing}/>
     </>}

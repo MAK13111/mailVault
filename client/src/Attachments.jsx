@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, FileText, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FileText, ChevronRight } from 'lucide-react'
 import { dateTime, status } from './attachmentApi'
 import Viewer from './Viewer'
 import './attachments.css'
@@ -51,15 +51,56 @@ function List({ data, page }) {
   </div>
 }
 
+function CenteredMail({ emailId }) {
+  const resource = useResource('/emails/' + encodeURIComponent(emailId))
+  if (resource.error) return <ErrorNotice resource={resource}/>
+  const mail = resource.data
+  if (!mail) return <Loading label="email content"/>
+  const missing = (mail.attachments || []).filter(file => file.downloadStatus !== 'done' || !file.fileId)
+  return <article aria-label="Email content" className="panel mx-auto w-full max-w-3xl p-6 sm:p-8 space-y-5 wrap-anywhere">
+    <header className="space-y-2 border-b border-(--outline-variant) pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="pill read-only">{mail.folder === 'INBOX' ? 'Inbox' : mail.folder || 'Mail'}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {mail.receivedAt && <span className="muted font-mono">{dateTime.format(new Date(mail.receivedAt))} IST</span>}
+          <Link className="outline-action" to={'/mails?id=' + encodeURIComponent(emailId)}>
+            <ExternalLink size={13} aria-hidden="true"/>Open in All mails
+          </Link>
+        </div>
+      </div>
+      <h2 className="text-xl font-semibold leading-snug">{mail.subject || '(No subject)'}</h2>
+      <p className="muted text-[13px]">From: {mail.fromName ? mail.fromName + ' ' : ''}{mail.fromEmail || 'Unknown'}</p>
+      {!!mail.toEmails?.length && <p className="muted text-[13px]">To: {mail.toEmails.join(', ')}</p>}
+      {mail.messageId && <p className="font-mono text-xs muted">Message-ID: {mail.messageId}</p>}
+    </header>
+    {missing.length > 0 ? (
+      <div className="offline rounded-control p-3 text-[13px] space-y-1">
+        <p className="font-medium">No attachment file is available for preview.</p>
+        <ul className="list-disc pl-5 text-xs">
+          {missing.map(file => <li key={file.id}>
+            <Link className="underline" to={'/attachments/' + encodeURIComponent(file.id)}>{file.originalName || 'Attachment'}</Link> ({status(file)})
+          </li>)}
+        </ul>
+      </div>
+    ) : (
+      <p className="muted text-xs">No attachment was included with this email.</p>
+    )}
+    <div tabIndex={0} aria-label="Email body text" className="mail-body-output max-h-[60vh]">
+      {mail.bodyText || 'No plain text available.'}
+    </div>
+  </article>
+}
+
 export default function Attachments() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const emailId = !id ? params.get('emailId') : null
   const n = Number(params.get('page'))
   const page = Number.isSafeInteger(n) && n > 0 ? n : 1
-  const title = id ? 'Attachments & side-by-side viewer' : 'Attachments & OCR'
+  const title = id ? 'Attachments & side-by-side viewer' : emailId ? 'Email viewer' : 'Attachments & OCR'
   const [revision, setRevision] = useState(0)
-  const list = useResource('/attachments?page=' + page, revision)
+  const list = useResource(!emailId ? '/attachments?page=' + page : null, revision)
   const path = id && '/attachments/' + encodeURIComponent(id)
   const detail = useResource(path, revision)
   const file = detail.data
@@ -68,19 +109,19 @@ export default function Attachments() {
   useEffect(() => {
     document.title = title + ' | MailVault'
     window.scrollTo(0, 0)
-  }, [title, page, id])
+  }, [title, page, id, emailId])
   useEffect(() => {
     if (!file || !['Queued', 'Downloading'].includes(status(file))) return
     const timer = setTimeout(() => setRevision(r => r + 1), 5000)
     return () => clearTimeout(timer)
   }, [file])
   return <section className="space-y-4">
-    {id && <Link to={'/attachments?page=' + page} className="inline-flex items-center gap-2 font-medium text-(--primary)">
-      <ArrowLeft size={16}/>Back to attachments
+    {(id || emailId) && <Link to={emailId ? '/categories' : '/attachments?page=' + page} className="inline-flex items-center gap-2 font-medium text-(--primary)">
+      <ArrowLeft size={16}/>{emailId ? 'Back to categories' : 'Back to attachments'}
     </Link>}
     <div className="flex flex-wrap gap-4 items-center justify-between">
       <div><h1 className="md:text-[28px] md:leading-[34px]">{title}</h1>
-        <p className="muted mt-1 text-[13px]">{id ? 'Compare the original document with its extracted text.' : 'Open a PDF, DOC or DOCX file to review its contents and extraction status.'}</p>
+        <p className="muted mt-1 text-[13px]">{id ? 'Compare the email content, original document and extracted text.' : emailId ? 'No document attachment available for this email.' : 'Open a PDF, DOC or DOCX file to review its contents and extraction status.'}</p>
       </div>
       {id && inList && <label className="flex items-center gap-2 min-w-0 text-xs font-medium">Attachment
         <select className="file-select" value={id} onChange={event => navigate('/attachments/' + event.target.value + '?page=' + page, { replace: true })}>
@@ -88,8 +129,9 @@ export default function Attachments() {
         </select>
       </label>}
     </div>
-    {list.error && (!id || !detail.error) && <ErrorNotice resource={list}/>}
-    {!id && (list.data ? <List data={list.data} page={page}/> : !list.error && <Loading/>)}
+    {!emailId && list.error && (!id || !detail.error) && <ErrorNotice resource={list}/>}
+    {emailId && <CenteredMail emailId={emailId}/>}
+    {!id && !emailId && (list.data ? <List data={list.data} page={page}/> : !list.error && <Loading/>)}
     {id && (detail.error ? <ErrorNotice resource={detail}/> : file
       ? <Viewer badge={<Status file={file}/>} key={id} file={file} path={path} refresh={() => setRevision(r => r + 1)}/>
       : <Loading/>)}

@@ -13,12 +13,16 @@ function readConfig(env) {
   if (!/^https?:\/\//.test(origin) || new URL(origin).origin !== origin) {
     throw new Error('Invalid FRONTEND_ORIGIN')
   }
-  function flag(key) {
-    const value = env[key] ?? 'true'
+  function flag(key, fallback = 'true') {
+    const value = env[key] ?? fallback
     if (!['true', 'false'].includes(value)) throw new Error('Invalid ' + key)
     return value === 'true'
   }
+  const aiDailyLimit = Number(env.AI_DAILY_LIMIT ?? 1000)
+  if (!Number.isInteger(aiDailyLimit) || aiDailyLimit < 1 || aiDailyLimit > 1000) throw new Error('Invalid AI_DAILY_LIMIT')
   return {
+    aiEnabled: flag('AI_ENABLED', 'false'), aiBackfillApproved: flag('AI_BACKFILL_APPROVED', 'false'), aiDailyLimit, openRouterApiKey: env.OPENROUTER_API_KEY?.trim() || '',
+    resumeIndustries: env.RESUME_INDUSTRIES?.trim() || '',
     port, origin, mongoUri: env.MONGODB_URI.trim(),
     mailUser: env.MAIL_USER.trim().toLowerCase(), mailPassword: env.MAIL_PASSWORD,
     imapHost, imapPort, imapSentFolder: env.IMAP_SENT_FOLDER || '',

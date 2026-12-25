@@ -16,7 +16,7 @@ Storage paths resolve relative to server/. OCR_ENABLED and SYNC_SENT_ENABLED def
 
 Run `npm ci`, `npm run lint`, `npm run test:unit`, `npm run test:integration` and `npm audit`. Fail the job on any nonzero exit. Run `npm test` for both test suites together.
 
-Tests require no .env or production credentials. Integration tests start a disposable MongoDB process on loopback. Allow the initial MongoDB binary download or set MONGOMS_SYSTEM_BINARY to an installed mongod executable. CI should cache the binary between runs. No Docker service is required.
+Tests require no .env or production credentials. Integration tests start a disposable MongoDB process on loopback. Allow the initial MongoDB binary download or set MONGOMS_SYSTEM_BINARY to an installed mongod executable. CI should cache the binary between runs. The M9 local test run cached MongoDB 8.3.16 under server/node_modules/.cache/mongodb-binaries. To reuse that cache in PowerShell from the project root, set `$env:MONGOMS_DOWNLOAD_DIR = Join-Path (Get-Location) "server/node_modules/.cache/mongodb-binaries"` before running `npm --prefix server test`. No Docker service is required.
 
 ## Check connection status
 
@@ -119,3 +119,59 @@ Run `npm run test:ui-api` from server/ for the isolated integration checks. They
 - GET /api/attachments/:id includes storagePath relative to Storage, sha256 and the number of distinct referring emails.
 - GET /api/sync/paused lists all paused runs with combined folder progress.
 - GET /api/stats includes totals, seven Kolkata calendar days and needsAttention. Each actionable row supplies retry.path and retry.body for a POST. A mail failure retries its received day. A single download causing a mail failure appears once with its reason. Independent document retries use the attachment route. Rejected files are excluded.
+
+## Phase 2 header backfill
+
+Keep AI_ENABLED=false. From the repository root, run:
+
+```powershell
+npm --prefix server run backfill:headers
+```
+
+This command uses the configured mailbox and archive. It reads only four selected headers over read-only IMAP and reports how many missing header sets it saved, how many messages it could not find, and how many of the saved sets indicate bulk mail. An interrupted run keeps saved headers and skips them on rerun. The command does not call an AI model. A bulk flag alone never disqualifies a message with a supported document.
+
+The server removes raw AI responses older than 30 days on startup and daily. It retains validated output and request metadata. The confirmed full cleanup command includes AI request records.
+
+## Departments API
+
+When the collection is empty, server startup seeds Robotics & Automation, Full Stack MERN and Software Developer. GET /api/departments returns an items array that includes active and inactive departments. POST /api/departments accepts name, description, requiredSkills and isActive, with name required. PATCH /api/departments/:id accepts the same fields for a partial update. Set isActive to false to deactivate a department. Duplicate names return 409 and invalid inputs return 400.
+
+## Brainer (M10)
+
+Keep AI_ENABLED=false during development and until the owner enables the 20-mail trial. OPENROUTER_API_KEY is a private server-only setting. AI_DAILY_LIMIT defaults to 1000 and can be set lower. OpenRouter may enforce a lower account limit.
+
+An enabled Brainer refreshes eligible free models at startup and every six hours. A qualifying unique attachment gets one analysis request in the normal success path. Provider errors can trigger fallback attempts. The request contains that attachment?s masked text and department context. Duplicate copies reuse the completed result.
+
+Run node --test tests/brainer.test.js from server/ for the fake OpenRouter cases. The MongoDB integration suite also tests saving a fake response and reusing its validated output after raw response removal.
+
+## Phase 2 analysis APIs (M13)
+
+All lists and edits use the configured mailbox. Both lists return { page, total, items }, with 25 items per page. Candidate links are visible only through received mail in that account whose saved category is resume.
+
+| Method and route | Query or body |
+| --- | --- |
+| GET /api/categorized | category (all or a saved category), needsReview (true or false), q (literal subject, sender or Message-ID), page |
+| GET /api/candidates | department (all, unassigned or department ID), priority, workMode, skill, minScore (1?100), sort (rating or recent), page |
+| POST /api/candidates/rank | { "role": "PLC commissioning with practical site experience" } |
+| PATCH /api/emails/:id/category | { "category": "resume" } or another valid category |
+| PATCH /api/candidates/:id | { "departmentId": null } to clear, an active department ID to assign, or { "isViewed": true } |
+| GET /api/ai/status | Returns enabled, pending, done, failed, usedToday, dailyLimit and pauseReason |
+| POST /api/ai/retry | Empty body. Returns { retried }. The queue still respects AI enablement and backlog approval. |
+
+GET /api/stats retains the Phase 1 fields and adds analysis with categoryCounts, perDay, byDepartment, priorityCounts, unviewedViewFirst, needsReview, failed and ai. The category trend uses the last seven Kolkata dates. AI request usage resets at UTC midnight. Resume-processing counts cover received mail in the previous calendar month.
+
+Use npm run test:integration from server/ for these APIs and the database-backed queue scenarios. The acceptance tests use fake AI and synthetic records. Keep AI_ENABLED=false and AI_BACKFILL_APPROVED=false until the separately approved live steps.
+
+## Attachment-first resume analysis
+
+Set AI_ENABLED=true and AI_BACKFILL_APPROVED=true only when ready to run the previous calendar month in Kolkata. Keep OPENROUTER_API_KEY private. Add RESUME_INDUSTRIES for company-specific industry context. Without it, Brainer uses the active department descriptions. The queue screens extracted attachments locally before sending masked resume text. Model output includes evidence and AI scores from 1 to 100 for each section and overall.
+
+Use GET /api/candidates with skill, minScore, from, and to filters. The optional from and to values are inclusive Kolkata dates in YYYY-MM-DD. Categories accept resume and others. Joining labels in older records are returned as others.
+
+POST /api/ai/score-resumes queues the current calendar month and the preceding calendar month in Kolkata. Priority is Low below 50, Worth a look from 50 to 69, and View first at 70 and above. The Dashboard displays the saved period and refreshes while scoring runs. Send a role string in POST /api/candidates/rank to rank saved profiles from the same two-month scope.
+
+Run npm --prefix server run ai:reset-legacy to preview the old AI data reset. With both AI flags false, add -- --confirm to apply it. The reset removes old generated results and request history while retaining manual category and department corrections, archived mail, attachment files, and extracted text.
+
+The database stores document status and its successful request ID in resume_documents. Candidates store the overall score and five section scores in resumeProfile. The mail_analysis, ai_requests, candidates, departments and resume_documents collections all serve active paths.
+
+To preview removal of retired AI fields and the old rating index, run npm --prefix server run ai:reset-legacy -- --prune-fields. Add --confirm to apply it with both AI flags off. This mode preserves saved profiles, mail documents, attachments, and extracted text.

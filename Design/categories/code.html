@@ -1,0 +1,491 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categories — MailVault</title>
+  <script>
+    try {
+      if (localStorage.getItem('mailvault-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#95002A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFE4E8',
+        'light-on-primary-container': '#67001B',
+        'light-secondary': '#006781',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F2FE',
+        'light-on-secondary-container': '#003544',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F9FAFB',
+        'light-on-background': '#111827',
+        'light-surface': '#F9FAFB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container': '#E5E7EB',
+        'light-surface-container-high': '#D1D5DB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#4B5563',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#FB7185',
+        'dark-on-primary': '#4C0519',
+        'dark-primary-container': '#881337',
+        'dark-on-primary-container': '#FFE4E6',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#082F49',
+        'dark-secondary-container': '#0C4A6E',
+        'dark-on-secondary-container': '#E0F2FE',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-warning': '#FBBF24',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#121316',
+        'dark-on-background': '#F3F4F6',
+        'dark-surface': '#121316',
+        'dark-surface-container-lowest': '#181A1F',
+        'dark-surface-container-low': '#1E2026',
+        'dark-surface-container': '#262930',
+        'dark-surface-container-high': '#32363F',
+        'dark-on-surface': '#F3F4F6',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#6B7280',
+        'dark-outline-variant': '#2E323B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared Top Navigation Shell -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest">
+      <div class="max-w-7xl mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm shrink-0">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">MailVault</span>
+          </a>
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-xs">
+            <a href="../dashboard/Dashboard.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="../all-mails/AllMails.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">All mails</span>
+            </a>
+            <a href="../attachments-viewer/AttachmentsViewer.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Attachments &amp; OCR</span>
+            </a>
+            <a href="../categories/Categories.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap">
+              <span data-design-text-token="label-lg">Categories</span>
+            </a>
+            <a href="../resumes/Resumes.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Resumes</span>
+            </a>
+            <a href="../departments/Departments.html" class="px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-low font-label text-label-lg transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Departments</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-sm">Read-only</span>
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">wifi</span>
+            <span data-design-text-token="label-sm">Online</span>
+          </span>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light and dark theme" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+            <span id="theme-label" data-design-text-token="label-sm" class="font-label text-label-sm">Dark</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
+            AI mail categories
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            1,104 received mails sorted by Brainer &amp; header rules. Sent mails are excluded. User corrections are never overwritten.
+          </p>
+        </div>
+
+        <a href="../resumes/Resumes.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">badge</span>
+          <span data-design-text-token="label-lg">View ranked resumes (184)</span>
+        </a>
+      </section>
+
+      <!-- Category Tabs + Needs Review + Search -->
+      <section class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <div role="tablist" aria-label="Mail categories" class="inline-flex flex-wrap items-center p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-low gap-gutter-xs">
+            <button type="button" data-cat="all" class="cat-tab px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm">
+              <span data-design-text-token="label-sm">All (1,104)</span>
+            </button>
+            <button type="button" data-cat="resume" class="cat-tab px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+              <span data-design-text-token="label-sm">Resume (184)</span>
+            </button>
+            <button type="button" data-cat="joining_letter" class="cat-tab px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+              <span data-design-text-token="label-sm">Joining letter (26)</span>
+            </button>
+            <button type="button" data-cat="joining_proposal" class="cat-tab px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+              <span data-design-text-token="label-sm">Joining proposal (19)</span>
+            </button>
+            <button type="button" data-cat="others" class="cat-tab px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+              <span data-design-text-token="label-sm">Others (875)</span>
+            </button>
+          </div>
+
+          <button id="needs-review-toggle" type="button" aria-pressed="false" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">rate_review</span>
+            <span data-design-text-token="label-sm">Needs review (14)</span>
+          </button>
+        </div>
+
+        <label class="relative flex items-center min-w-[260px] flex-1 max-w-sm">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-sm" aria-hidden="true">search</span>
+          <input id="cat-search" type="search" placeholder="Search subject, sender, or reason..." class="w-full pl-9 pr-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary dark:focus:border-dark-primary dark:focus:ring-dark-primary">
+        </label>
+      </section>
+
+      <!-- Master-Detail Split -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Categorized Mails Table -->
+        <div class="lg:col-span-8 rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Subject &amp; Sender</span></th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Category</span></th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Source</span></th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Confidence</span></th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm">Received</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                <tr class="cat-row cursor-pointer bg-light-primary-container/30 dark:bg-dark-primary-container/30 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low" data-category="resume" data-review="false" data-subject="Application for Robotics Engineer — A. Sharma" data-sender="a.sharma@iitb-alumni.in" data-source="ai" data-confidence="0.96" data-reason="CV attached (file_123.pdf) listing PLC, ROS, and Python projects." data-bulk="false">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <div class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Application for Robotics Engineer — A. Sharma</div>
+                    <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">a.sharma@iitb-alumni.in</div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="cat-badge inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container font-label text-label-sm"><span data-design-text-token="label-sm">resume</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">ai</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-success dark:text-dark-success"><span data-design-text-token="mono-sm">0.96</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">Dec 24 08:40</span></td>
+                </tr>
+
+                <tr class="cat-row cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low" data-category="joining_letter" data-review="true" data-subject="Signed Joining Letter — R. Kulkarni (Jan 2027)" data-sender="rohan.kulkarni@gmail.com" data-source="ai" data-confidence="0.64" data-reason="Mentions joining date and signed offer; PDF text partially scanned." data-bulk="false">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <div class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Signed Joining Letter — R. Kulkarni (Jan 2027)</div>
+                    <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">rohan.kulkarni@gmail.com</div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="cat-badge inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm"><span data-design-text-token="label-sm">joining_letter</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">ai</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">0.64 · review</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">Dec 23 19:15</span></td>
+                </tr>
+
+                <tr class="cat-row cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low" data-category="joining_proposal" data-review="false" data-subject="Request to defer joining date &amp; revised compensation" data-sender="priya.nair@outlook.com" data-source="ai" data-confidence="0.89" data-reason="Proposes revised joining terms and start date for Software Developer role." data-bulk="false">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <div class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Request to defer joining date &amp; revised compensation</div>
+                    <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">priya.nair@outlook.com</div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="cat-badge inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">joining_proposal</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">ai</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-success dark:text-dark-success"><span data-design-text-token="mono-sm">0.89</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">Dec 23 16:02</span></td>
+                </tr>
+
+                <tr class="cat-row cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low" data-category="others" data-review="true" data-subject="Fwd: Portfolio &amp; GitHub links — Full Stack role" data-sender="k.desai@devmail.org" data-source="ai" data-confidence="0.58" data-reason="No PDF/DOC attached; body contains GitHub links and brief bio." data-bulk="false">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <div class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Fwd: Portfolio &amp; GitHub links — Full Stack role</div>
+                    <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">k.desai@devmail.org</div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="cat-badge inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant font-label text-label-sm"><span data-design-text-token="label-sm">others</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">ai</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">0.58 · review</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">Dec 23 11:20</span></td>
+                </tr>
+
+                <tr class="cat-row cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low" data-category="others" data-review="false" data-subject="Weekly Cloud Billing Digest — December" data-sender="billing@cloud-infra.io" data-source="rule" data-confidence="1.00" data-reason="Matched bulk rule (List-Unsubscribe header present, no PDF/DOC). Skipped AI." data-bulk="true">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <div class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Weekly Cloud Billing Digest — December</div>
+                    <div class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">billing@cloud-infra.io</div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="cat-badge inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant font-label text-label-sm"><span data-design-text-token="label-sm">others</span></span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-secondary dark:text-dark-secondary"><span data-design-text-token="mono-sm">rule</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">1.00</span></td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="mono-sm">Dec 22 09:05</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Category Inspector & Correction Panel -->
+        <aside class="lg:col-span-4 p-gutter-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant dark:bg-dark-surface-container-lowest dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span id="insp-source-badge" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm">
+              <span data-design-text-token="mono-sm">source: ai</span>
+            </span>
+            <span id="insp-conf" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">confidence: 0.96</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="insp-subject" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              Application for Robotics Engineer — A. Sharma
+            </h2>
+            <p id="insp-sender" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              From: a.sharma@iitb-alumni.in
+            </p>
+          </div>
+
+          <div class="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Classification reason</span>
+            <p id="insp-reason" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              CV attached (file_123.pdf) listing PLC, ROS, and Python projects.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Override category (locks as user)</span>
+              <select id="override-select" class="rounded px-gutter-md py-gutter-xs bg-light-surface-container-low border border-light-outline-variant text-light-on-surface dark:bg-dark-surface-container-low dark:border-dark-outline-variant dark:text-dark-on-surface font-body text-body-md">
+                <option value="resume">resume</option>
+                <option value="joining_letter">joining_letter</option>
+                <option value="joining_proposal">joining_proposal</option>
+                <option value="others">others</option>
+              </select>
+            </label>
+            <button id="save-cat-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+              <span data-design-text-token="label-lg">Save category</span>
+            </button>
+            <p id="override-note" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Changing to resume triggers Step 2 extraction. Changing away hides the candidate record.
+            </p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggleBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+
+      function syncThemeUI() {
+        const isDark = root.classList.contains('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      }
+      syncThemeUI();
+
+      toggleBtn.addEventListener('click', function () {
+        root.classList.toggle('dark');
+        const isDark = root.classList.contains('dark');
+        try { localStorage.setItem('mailvault-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        syncThemeUI();
+      });
+
+      const tabs = document.querySelectorAll('.cat-tab');
+      const rows = document.querySelectorAll('.cat-row');
+      const reviewBtn = document.getElementById('needs-review-toggle');
+      const searchInput = document.getElementById('cat-search');
+      let activeCat = 'all';
+      let onlyReview = false;
+      let selectedRow = rows[0];
+
+      function applyFilters() {
+        const q = searchInput.value.toLowerCase();
+        rows.forEach(function (row) {
+          const matchCat = activeCat === 'all' || row.dataset.category === activeCat;
+          const matchReview = !onlyReview || row.dataset.review === 'true';
+          const text = (row.dataset.subject + ' ' + row.dataset.sender + ' ' + row.dataset.reason).toLowerCase();
+          const matchQ = !q || text.includes(q);
+          if (matchCat && matchReview && matchQ) {
+            row.removeAttribute('hidden');
+          } else {
+            row.setAttribute('hidden', '');
+          }
+        });
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeCat = tab.dataset.cat;
+          tabs.forEach(function (t) {
+            t.className = 'cat-tab px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm';
+          });
+          tab.className = 'cat-tab px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container dark:text-dark-on-surface font-label text-label-sm';
+          applyFilters();
+        });
+      });
+
+      reviewBtn.addEventListener('click', function () {
+        onlyReview = !onlyReview;
+        reviewBtn.setAttribute('aria-pressed', String(onlyReview));
+        if (onlyReview) {
+          reviewBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-warning bg-light-warning-container text-light-on-warning-container dark:border-dark-warning dark:bg-dark-warning-container dark:text-dark-on-warning-container font-label text-label-sm transition-colors duration-state-change';
+        } else {
+          reviewBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant font-label text-label-sm transition-colors duration-state-change';
+        }
+        applyFilters();
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+
+      const inspSubject = document.getElementById('insp-subject');
+      const inspSender = document.getElementById('insp-sender');
+      const inspSourceBadge = document.getElementById('insp-source-badge');
+      const inspConf = document.getElementById('insp-conf');
+      const inspReason = document.getElementById('insp-reason');
+      const overrideSelect = document.getElementById('override-select');
+      const overrideNote = document.getElementById('override-note');
+
+      rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+          rows.forEach(function (r) { r.classList.remove('bg-light-primary-container/30', 'dark:bg-dark-primary-container/30'); });
+          row.classList.add('bg-light-primary-container/30', 'dark:bg-dark-primary-container/30');
+          selectedRow = row;
+          inspSubject.textContent = row.dataset.subject;
+          inspSender.textContent = 'From: ' + row.dataset.sender;
+          inspSourceBadge.innerHTML = '<span data-design-text-token="mono-sm">source: ' + row.dataset.source + '</span>';
+          inspConf.textContent = 'confidence: ' + row.dataset.confidence;
+          inspReason.textContent = row.dataset.reason;
+          overrideSelect.value = row.dataset.category;
+        });
+      });
+
+      document.getElementById('save-cat-btn').addEventListener('click', function () {
+        if (!selectedRow) return;
+        const newCat = overrideSelect.value;
+        selectedRow.dataset.category = newCat;
+        selectedRow.dataset.source = 'user';
+        selectedRow.dataset.review = 'false';
+        const badge = selectedRow.querySelector('.cat-badge span');
+        if (badge) badge.textContent = newCat;
+        inspSourceBadge.innerHTML = '<span data-design-text-token="mono-sm">source: user</span>';
+        overrideNote.textContent = newCat === 'resume'
+          ? 'Saved as user override. Step 2 resume analysis queued.'
+          : 'Saved as user override. Category locked against future reruns.';
+      });
+    })();
+  </script>
+
+
+</body></html>
