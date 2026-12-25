@@ -136,14 +136,19 @@ test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the
   await call('/emails/' + sent.id + '/category', 404, 'PATCH', { category: 'others' })
   await call('/emails/' + pending.id + '/category', 400, 'PATCH', { category: 'other' })
   const corrected = await call('/emails/' + resume.id + '/category', 200, 'PATCH', { category: 'others' })
-  assert.equal(corrected.categorySource, 'user')
-  assert.equal(corrected.needsReview, false)
+  assert.deepEqual(corrected, {
+    emailId: resume.id, category: 'others', status: 'done', categorySource: 'user', needsReview: false,
+  })
+  const savedCategory = await MailAnalysis.findOne({ emailId: resume.id }).lean()
+  assert.equal(savedCategory.confidence, undefined)
+  assert.equal(savedCategory.reason, undefined)
   assert.equal((await call('/candidates')).total, 1)
   await call('/emails/' + resume2.id + '/category', 200, 'PATCH', { category: 'others' })
   assert.equal((await call('/candidates')).total, 0)
   const setResume = await call('/emails/' + pending.id + '/category', 200, 'PATCH', { category: 'resume' })
-  assert.equal(setResume.status, 'pending')
-  assert.equal(setResume.categorySource, 'user')
+  assert.deepEqual(setResume, {
+    emailId: pending.id, category: 'resume', status: 'pending', categorySource: 'user', needsReview: false,
+  })
 
   assert.deepEqual(await call('/ai/retry', 202, 'POST'), { retried: 0 })
   assert.deepEqual(await call('/ai/retry', 202, 'POST', {}), { retried: 0 })

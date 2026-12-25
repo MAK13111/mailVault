@@ -8,6 +8,7 @@ const { resumePriority } = require('./resumePriority')
 const { RESUME_VERSION } = require('./brainer/prompts')
 const { isResume } = require('./resumeScreen')
 const { attachmentsFinished } = require('./rules')
+const { writeManualCategory } = require('../src/modules/category/category.service')
 
 const readyMail = { direction: 'received', $or: [
   { processingStatus: 'done' }, { processingStatus: 'failed', failureStage: 'attachment' },
@@ -208,14 +209,8 @@ function createResumeQueue(config) {
     return result.modifiedCount
   }
 
-  async function correctCategory(emailId, category) {
-    const account = await accountId(config)
-    if (!account || !await Email.exists({ _id: emailId, accountId: account, direction: 'received' })) return null
-    return MailAnalysis.findOneAndUpdate({ emailId }, {
-      $setOnInsert: { status: 'pending' },
-      $set: { category, categorySource: 'user', needsReview: false },
-      $unset: { confidence: '', reason: '' },
-    }, { upsert: true, returnDocument: 'after', runValidators: true })
+  function correctCategory(emailId, category) {
+    return writeManualCategory(config, emailId, category)
   }
 
   return { start, recover, stop, enqueue: () => { void recover() }, retryFailed, correctCategory, scorePreviousTwoMonths }

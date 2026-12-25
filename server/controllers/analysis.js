@@ -7,7 +7,8 @@ const { kolkataDate, currentAndPreviousCalendarMonth, previousCalendarMonth, par
 const { RESUME_VERSION } = require('../utils/brainer/prompts')
 const { mask } = require('../src/modules/brainer/mask')
 
-const categories = ['resume', 'others']
+const { matchMails, categories } = require('../src/modules/category/category.service')
+const { option, checkBody, pageResults } = require('../src/utils/analysis-input')
 const priorities = ['view_first', 'worth_a_look', 'low', 'not_rated']
 const workModes = ['onsite', 'hybrid', 'remote', 'not_stated']
 const day = 86400000
@@ -16,35 +17,9 @@ function countsFor(keys) {
   return Object.fromEntries(keys.map(key => [key, 0]))
 }
 
-function option(value, valid) {
-  if (value === undefined || value === 'all') return
-  if (!valid.includes(value)) throw fail('INVALID_INPUT')
-  return value
-}
-
 function objectId(value) {
   if (typeof value !== 'string' || !/^[a-f0-9]{24}$/i.test(value)) throw fail('INVALID_INPUT')
   return new Types.ObjectId(value)
-}
-
-function matchMails(account) {
-  return [
-    { $match: { accountId: account, direction: 'received' } },
-    { $lookup: { from: 'mail_analysis', localField: '_id', foreignField: 'emailId', as: 'analysis',
-      pipeline: [{ $project: { _id: 0, category: 1, status: 1, categorySource: 1, confidence: 1, needsReview: 1,
-        reason: 1, error: 1, analyzedAt: 1, analysisVersion: 1 } }] } },
-    { $set: { analysis: { $first: '$analysis' } } },
-    { $set: { 'analysis.category': { $cond: [
-      { $or: [
-        { $in: ['$analysis.category', ['joining_letter', 'joining_proposal']] },
-        { $and: [
-          { $eq: ['$analysis.status', 'done'] },
-          { $eq: ['$analysis.analysisVersion', RESUME_VERSION] },
-          { $eq: [{ $ifNull: ['$analysis.category', null] }, null] },
-        ] },
-      ] }, 'others', '$analysis.category',
-    ] } } },
-  ]
 }
 
 function visibleCandidates(account, filter = {}, receivedAt) {
@@ -76,35 +51,6 @@ function candidateRecord(row) {
   const { _id, department, ...fields } = row
   return { ...fields, id: String(_id),
     department: department ? { id: String(department._id), name: department.name, isActive: department.isActive } : null }
-}
-
-async function pageResults(model, stages, order, page, format) {
-  const [result] = await model.aggregate([...stages, { $facet: {
-    count: [{ $count: 'total' }],
-    items: [{ $sort: order }, { $skip: (page - 1) * 25 }, { $limit: 25 }],
-  } }])
-  return { page, total: result?.count[0]?.total || 0, items: (result?.items || []).map(format) }
-}
-
-async function categorized(config, query) {
-  const page = pageOf(query, ['page', 'category', 'needsReview', 'q'])
-  const category = option(query.category, categories)
-  const review = query.needsReview
-  if (review !== undefined && !['true', 'false'].includes(review)) throw fail('INVALID_INPUT')
-  if (query.q !== undefined && typeof query.q !== 'string') throw fail('INVALID_INPUT')
-  const account = await accountId(config)
-  if (!account) return { page, total: 0, items: [] }
-  const filter = { 'analysis.category': category ?? { $in: categories } }
-  if (review === 'true') filter['analysis.needsReview'] = true
-  if (review === 'false') filter['analysis.needsReview'] = { $ne: true }
-  const text = query.q?.trim()
-  if (text) {
-    const literal = new RegExp(text.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'), 'i')
-    filter.$or = ['subject', 'fromName', 'fromEmail', 'messageId'].map(key => ({ [key]: literal }))
-  }
-  return pageResults(Email, [...matchMails(account), { $match: filter }, {
-    $project: { subject: 1, fromName: 1, fromEmail: 1, receivedAt: 1, folder: 1, analysis: 1 },
-  }], { receivedAt: -1, _id: -1 }, page, ({ _id, ...row }) => ({ id: String(_id), ...row }))
 }
 
 function receivedRange({ from, to }) {
@@ -144,20 +90,6 @@ async function candidates(config, query) {
   const order = query.sort === 'recent' ? { receivedAt: -1, _id: -1 } : { 'resumeProfile.overallScore': -1, receivedAt: -1, _id: -1 }
   return pageResults(Candidate, [...visibleCandidates(account, filter, receivedAt), ...withDepartment(),
     { $unset: ['__v', 'sourceKey'] }], order, page, candidateRecord)
-}
-
-function checkBody(body, allowed) {
-  if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length ||
-      Object.keys(body).some(key => !allowed.includes(key))) throw fail('INVALID_INPUT')
-}
-
-async function correctCategory(queue, id, body) {
-  checkBody(body, ['category'])
-  if (!categories.includes(body.category)) throw fail('INVALID_INPUT')
-  const analysis = await queue.correctCategory(id, body.category)
-  if (!analysis) throw fail('NOT_FOUND')
-  return { emailId: String(analysis.emailId), category: analysis.category, status: analysis.status,
-    categorySource: analysis.categorySource, needsReview: analysis.needsReview }
 }
 
 async function editCandidate(config, id, body) {
@@ -309,4 +241,4 @@ async function rankCandidates(config, body) {
   return { ranking: result.output.ranking.map(row => ({ ...row, name: people.get(row.id) ?? null })) }
 }
 
-module.exports = { rankCandidates, categorized, candidates, correctCategory, editCandidate, aiStatus, analysisStats }
+module.exports = { rankCandidates, candidates, editCandidate, aiStatus, analysisStats }

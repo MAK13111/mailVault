@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Brainer has passed verification. Category handling is next.
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Category handling has passed verification. Candidates and ranking are next.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -128,6 +128,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Moved attachment retry into the attachment module and injected the existing sync lock from app setup. The pre-move contract test passed for both retry response variants. Lint and seven checks passed after the move, covering retry, storage, sync recovery, and release startup.
 - Moved `/api/stats` into its dashboard module. Four UI API checks passed before the move with added assertions for empty stats and disabled AI. Lint and eight checks passed afterward, covering both phases' stats, UI API behavior, and release startup.
 - Moved Brainer's provider, model selection, masking, validation, AI request model, and retention into `src/modules/brainer/`. Prompts stay at `server/utils/brainer/prompts.js`. Eleven fake-provider and retention checks passed before moving. Afterward, lint and the focused tests passed. The parallel run hit a disposable MongoDB launch timeout in the resume suite, which then passed in isolation.
+- Moved category queries, corrections, and the MailAnalysis model into `src/modules/category/`. The pre-move Phase 2 suite passed with exact manual correction responses and persistence assertions. Lint and six Phase 2, resume, and startup checks passed after the move.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
@@ -141,7 +142,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - [x] Move attachment retry and preserve its shared sync lock.
 - [x] Move dashboard stats.
 - [x] Move Brainer and request retention with fake-provider checks.
-- [ ] Move category reads and manual category correction.
+- [x] Move category reads and manual category correction.
 - [ ] Move candidate reads and edits, then rank handling.
 - [ ] Move resume screening, scoring, retry, and AI status.
 - [ ] Finish ESM, Zod, and Vitest/Supertest adoption in scoped changes. Keep existing request acceptance and error responses covered by the characterization tests.

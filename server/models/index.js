@@ -1,7 +1,7 @@
 module.exports = {
   AiRequest: require('../src/modules/brainer/ai-request.model'),
   Department: require('../src/modules/department/department.model'),
-  MailAnalysis: require('./MailAnalysis'),
+  MailAnalysis: require('../src/modules/category/mail-analysis.model'),
   Candidate: require('./Candidate'),
   ResumeDocument: require('./ResumeDocument'),
   MailAccount: require('../src/modules/mailbox/mail-account.model'),
