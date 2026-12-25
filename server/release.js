@@ -3,6 +3,17 @@ const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { dependencies } = require('./package.json')
 
+async function sourceFiles(directory) {
+  const files = []
+  const entries = await fs.readdir(path.join(__dirname, directory), { withFileTypes: true })
+  for (const entry of entries) {
+    const name = path.join(directory, entry.name)
+    if (entry.isDirectory()) files.push(...await sourceFiles(name))
+    else if (entry.isFile() && entry.name.endsWith('.js')) files.push(name.split(path.sep).join('/'))
+  }
+  return files
+}
+
 async function build() {
   const revision = process.env.GITHUB_SHA
   if (!/^[0-9a-f]{40}$/.test(revision || '')) throw new Error('Expected a GitHub commit SHA')
@@ -17,6 +28,7 @@ async function build() {
   await fs.mkdir(path.dirname(target), { recursive: true })
   await fs.mkdir(target)
   const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js']
+  files.push(...await sourceFiles('src'))
   for (const dir of ['config', 'controllers', 'middleware', 'models', 'routes', 'utils', 'utils/brainer']) {
     for (const entry of await fs.readdir(path.join(__dirname, dir), { withFileTypes: true })) {
       if (entry.isFile() && entry.name.endsWith('.js')) files.push(dir + '/' + entry.name)

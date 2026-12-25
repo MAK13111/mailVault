@@ -1,0 +1,146 @@
+# Backend restructure progress
+
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. The disposable MongoDB baseline and startup split have passed. The status module is next.
+
+Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
+
+## Current structure and features
+
+- `server/server.js` exports an Express factory and also starts the application when run directly. It connects to MongoDB, seeds departments, recovers paused sync and extraction work, loads Brainer, and listens on the configured host.
+- `server/routes/`, `controllers/`, `middleware/`, `models/`, and `utils/` are organized by technical layer. The main features are connection status, read-only Inbox and Sent sync, mail browsing, attachment download and deduplication, extraction and OCR, dashboard stats, departments, categorization, resume scoring, and candidate ranking.
+- MongoDB collections are `mail_accounts`, `sync_jobs`, `emails`, `attachments`, `extracted_contents`, `departments`, `mail_analysis`, `candidates`, `resume_documents`, and `ai_requests`. Attachment bytes and metadata live under `Storage/`. Jobs recover from MongoDB on restart. The React client uses the existing `/api` prefix.
+- `server/tests/` uses Node's test runner, fake IMAP and AI responses, synthetic fixtures, and disposable MongoDB where needed. Root-level server scripts handle release, preflight, cleanup, legacy AI reset, header backfill, and mailbox smoke checks. Cleanup is a CLI, with no HTTP route.
+- References: [central backend guide](Proper_Backend/backend_guide.md), [Phase 1 spec](docs/SPEC.md), [technical design](docs/TRD.md), and [server README](server/README.md). `PHASE2.md` is absent in the working tree. Its last committed copy includes the attachment-first workflow and older mail-level rules. The current instructions limit approved live scoring to the previous Kolkata calendar month.
+
+## Current HTTP contract
+
+All 23 explicit routes are listed below. JSON keys are case-sensitive. Optional stored fields can be absent. Record IDs are 24 hexadecimal characters. Paged routes default to page 1, use 25 rows, and return `{page,total,items}` plus any listed additions. Dates are `YYYY-MM-DD` in Asia/Kolkata unless specified otherwise. Unexpected field handling varies by route and should be pinned in characterization tests.
+
+Errors generally use `{error:{code,message}}`. Observed mappings in the code include 400 `INVALID_INPUT` and `RANK_LIMIT`, 401 `WRONG_CREDENTIALS`, 404 `NOT_FOUND`, 409 `SYNC_RUNNING` and `DEPARTMENT_EXISTS`, 429 `CONNECTION_LIMIT`, 503 `OFFLINE`, `DB_UNAVAILABLE` and `AI_PAUSED`, and 500 `INTERNAL`. Unmatched `/api` routes return the JSON 404. Paths outside `/api` use Express's fallback. Express supplies HEAD for GET routes and the CORS middleware handles preflight.
+
+| Method and URL | Input | Success response |
+| --- | --- | --- |
+| GET `/api/status` | None | 200 `{connectionStatus:"connected"}`. Failed checks use the error envelope. |
+| POST `/api/sync` | JSON `{from,to}`. Both dates required and inclusive, or both null for all. | 202 `{runId,status:"running"}`. |
+| GET `/api/sync/current` | None | 200 `{runId,status,total,processed,failed,errorMessage?}`. Idle has a null run ID and zero counts. |
+| GET `/api/sync/paused` | None | 200 `{items}`, each with `runId,status,from,to,total,processed,failed,errorMessage`. |
+| POST `/api/sync/:runId/resume` | Run ID matches `run_` followed by 1–80 letters, digits, underscores, or hyphens. Body unused. | 202 `{runId,status:"running"}`. |
+| GET `/api/emails` | Query `page,from,to,folder,q`. Dates are paired. Folder is case-insensitive All, Inbox, or Sent. Search is literal across subject, sender, and message ID. | 200 page plus `folderCounts:{all,inbox,sent}`. Rows have `id,subject,fromEmail,fromName,receivedAt,direction,folder,folderPath,hasAttachments,processingStatus,wasUnread,fileCounts`. |
+| GET `/api/emails/:id` | Mail ID | 200 mail record plus `folderPath,attachments`. Includes `bodyText,uid,uidValidity,messageId,inReplyTo,references,toEmails,ccEmails,isBulk,failureStage,createdAt` when available, alongside the stored list fields. `wasUnread` defaults to null and `references` to an empty array. Attachment entries are public attachment records. |
+| GET `/api/attachments` | Query `page` | 200 page. Rows include `id,fileId,emailId,originalName,extension,from,receivedAt,downloadStatus,downloadError,extractionStatus,extractionError`. |
+| GET `/api/attachments/:id` | Attachment ID | 200 attachment record plus `storagePath,sha256,mailCount,from,receivedAt,method,ocrConfidence,lowConfidence,text,charCount,extractedAt`. The base record includes `id,emailId,fileId,uid,partId,originalName,extension,mimeType,sizeBytes,downloadStatus,downloadError,extractionStatus,extractionError,createdAt` when stored. |
+| GET `/api/files/:fileId` | `file_` plus 64 lowercase hex characters | 200 raw file bytes. `Content-Disposition` is attachment for DOC and inline for PDF/DOCX. `nosniff` set and ranges disabled. |
+| POST `/api/attachments/:id/retry` | Attachment ID, body unused | 202 `{id,downloadStatus,extractionStatus}` for a download retry or `{id,fileId,extractionStatus:"not_extracted"}` for an extraction retry. |
+| GET `/api/stats` | None | 200 dashboard object. See fields below. |
+| GET `/api/departments` | None | 200 `{items}`, sorted by name. Each department has `id,name,description,requiredSkills,isActive,updatedAt`. |
+| POST `/api/departments` | JSON `name`, optional `description,requiredSkills,isActive`. Skills are trimmed and deduplicated case-insensitively. | 201 department object. |
+| PATCH `/api/departments/:id` | Department ID and nonempty subset of `name,description,requiredSkills,isActive`. | 200 department object. |
+| GET `/api/categorized` | Query `page,category,needsReview,q`. Category `all,resume,others`; review `true,false`; literal search. | 200 page. Rows have `id,subject,fromName,fromEmail,receivedAt,folder,analysis`. Analysis may include `category,status,categorySource,confidence,needsReview,reason,error,analyzedAt,analysisVersion`. |
+| PATCH `/api/emails/:id/category` | Received mail ID and JSON `{category}` with `resume` or `others`. | 200 `{emailId,category,status,categorySource,needsReview}`. |
+| GET `/api/candidates` | Query `page,department,priority,workMode,sort,skill,minScore,from,to`. Department is an ID, `all`, or `unassigned`. Sort `rating` or `recent`. Score 1–100; skill up to 100 characters; dates independently optional. Priority and work-mode values are listed below. | 200 page of candidate objects. |
+| PATCH `/api/candidates/:id` | Candidate ID and nonempty subset of `departmentId,isViewed`. Department must be active or null. | 200 candidate object. |
+| POST `/api/candidates/rank` | JSON `{role}` with nonblank text up to 1,500 characters. Requires both AI flags. | 200 `{ranking:[{id,score,reason,name}]}`; empty list when no eligible candidates. More than 100 candidates returns 400 `RANK_LIMIT`. |
+| GET `/api/ai/status` | None | 200 `{enabled,pending,done,failed,usedToday,dailyLimit,pauseReason,scoreRun?}`. Request usage resets at UTC midnight. |
+| POST `/api/ai/score-resumes` | No body required. Handler ignores the parsed body. Requires both AI flags. | 202 saved scoring run `{from,until,startedAt,completedAt?}`. `until` is exclusive. Active runs can be returned as-is. |
+| POST `/api/ai/retry` | No body or empty JSON object. | 202 `{retried}`, zero if either AI flag is off or no mailbox is found. |
+
+- **Candidate object:** `id,analysisVersion,resumeProfile,emailIds,fileId,name,skills,experienceYears,departmentId,departmentSource,workMode,workLocation,fieldWork,priority,isViewed,receivedAt,ratedAt,department`, as available. `department` is null or `{id,name,isActive}`. `resumeProfile` contains `overallScore` and `sections` for `skills,strengths,experience,projects,industryRelevance`, each with `score,reason,items`. Priority filter values are `all,view_first,worth_a_look,low,not_rated`. Work-mode filter values are `all,onsite,hybrid,remote,not_stated`.
+- **Stats object:** `accountEmail,savedMails,folderCounts,records,uniqueFiles,duplicates,extracted,extraction,perDay,failedItems,needsAttention,analysis`. Extraction counts are `direct,ocr,queued,failed`. `perDay` contains seven `{date,mails,files}` rows. Attention entries include `type,emailId,attachmentId,subject,originalName,receivedAt,reason,storagePath,retry:{path,body}`. Analysis includes `categoryCounts,perDay,byDepartment,priorityCounts,unviewedViewFirst,needsReview,failed,ai`.
+- **Field shapes:** The mail and attachment detail handlers spread stored fields after removing some internal fields. Characterization tests should cover actual serialization, including optional fields, legacy records, null values, and response errors. Sources: [route mounts](server/server.js), [route files](server/routes/), [library](server/controllers/library.js), [analysis](server/controllers/analysis.js), [dashboard](server/controllers/dashboard.js).
+
+## Verification and known issues
+
+| Check | Result | Evidence and limits |
+| --- | --- | --- |
+| `npm --prefix server run lint` | Passed | ESLint exited 0. |
+| `npm --prefix server test` with both AI flags false and MongoDB runtime downloads off | 48 passed, 13 blocked at setup | The disposable MongoDB binary was unavailable. Passing checks included date logic, signatures and storage, extraction with fakes, status and CORS, department API with stubs, and Brainer's fake-provider checks. The 13 blocked cases included database-backed sync, API, indexes, rollback, and resume pipeline tests. No application assertion was reached in those cases. |
+| `npm --prefix server run test:imap` | 1 passed | Synthetic loopback IMAP verified EXAMINE and PEEK with flags preserved. |
+| `npm --prefix server run test:readers` | 2 passed | Native DOCX parsing and mixed PDF/local OCR passed on fixtures. |
+| `npm --prefix server run test:acceptance:real` | Blocked at setup | This runner uses fake mail and real local reader libraries. Disposable MongoDB could not create its default binary cache. The earlier writable-cache retry failed with network `EACCES` during binary download. |
+| Compare scoring entry points with the live-run restriction | Mismatch confirmed by source | The queue defaults to the previous Kolkata month. The manual scoring route persists a current-plus-previous window, which queue processing and retry can use. Ranking also considers saved profiles from both months. No live AI or mailbox checks were run. |
+| Trace release packaging | Migration dependency confirmed by source | `release.js` copies the current layer directories. Once files move, packaging must include the new paths in the same milestone as each required move, or via a compatible packaging change first. |
+
+## Guide gaps and security findings
+
+- **Structure and tooling.** The project uses CommonJS, a layered layout, a combined app/startup file, custom validators, and `node:test`. The central guide calls for ESM, feature modules, separate `app.js` and `server.js`, Zod, and Vitest/Supertest. Business logic and database reads are mixed into controllers. Several controllers import other controllers, including dashboard → analysis, retry → library/status, and sync → library/status. Move the shared logic to the owning feature's service before creating cross-module imports.
+- **API and error conventions.** The guide's `/api/v1`, success envelopes, validation error arrays, and list metadata differ from the current client contract. Existing fixed-size paging is useful, but `GET /api/departments` is unpaged. Some bodyless routes ignore unexpected payloads. Sync has its own error mapping, oversized JSON is mapped to 400, and shared handling can report Mongo errors as a database outage. Keep the observed contract in the move and ask before changing it.
+- **Local access boundary.** Startup defaults to loopback, but `HOST` is configurable and is passed directly to `listen`. The API serves mail text, files, and candidate data and accepts mutations without application authentication, as designed for local use. CORS limits browser response sharing, and the route layer does not enforce origin as authorization. If exposed through a non-loopback bind or a proxy, the configured mailbox data and actions would be accessible to callers that can reach the service. Confirm the deployment boundary before changing bind or request behavior. Sources: [environment](server/config/env.js), [app configuration](server/server.js), [PRD](docs/PRD.md).
+- **Resource controls.** The API has no HTTP rate limiter. Status checks may perform IMAP logins, and stats, department listing, and literal mail searches can be expensive. Search is regex-escaped, while search length and large offsets have limited application-level bounds. No service load or abuse test was run. Any added limits that reject previously accepted requests need approval.
+- **Document and AI privacy.** IMAP certificate checks and read-only opens are present. Files use signature checks and hash-derived paths, and raw downloads set `nosniff`. Brainer masks contact fields in outgoing text, but OpenRouter requests explicitly allow provider data collection. A model can still receive other identifying text. Raw responses are stored in MongoDB with default exclusion from ordinary Mongoose queries. A scheduled job removes raw responses older than 30 days, while structured output remains. Treat provider policy and retention as owner decisions and keep both AI flags off during migration. Sources: [IMAP options](server/utils/imap.js), [file handler](server/controllers/library.js), [OpenRouter](server/utils/brainer/openrouter.js), [AI retention](server/utils/aiRetention.js).
+- **Response field drift.** Mail detail, attachment detail, and candidate serialization largely return stored fields after targeted exclusions. A future schema addition can unintentionally appear in an API response. Capture existing fields first, and propose explicit selection separately if the change would alter legacy responses.
+- **Guide auth examples.** JWT, registration, user roles, and session examples describe a different product scope. Mailbox credentials are IMAP client credentials loaded from local configuration. No user or video features are planned.
+
+## Target structure and path mapping
+
+Paths below are relative to `server/`. Multiple destination files mean a mixed source needs to be split. Keep database model and collection names, field names, indexes, and file paths stable. Wire queues and process lifecycle from startup. Keep dependencies one-way, with module-to-module access through a service or model. Only `app.js` mounts feature routers.
+
+| Current path | Target path |
+| --- | --- |
+| `server.js` | `src/app.js` for Express setup, `src/server.js` for lifecycle. Preserve the existing start command and check all script callers. |
+| `config/env.js`, `config/connection.db.js` | `src/config/env.js`, `src/config/db.js`. Preserve the server-root .env and Storage resolution. |
+| `middleware/api.js` | `src/middlewares/error.middleware.js`, `src/middlewares/validate.middleware.js`, and `src/utils/api-error.js` for shared behavior. Route-specific rules stay with their feature. |
+| `routes/status.js`, `controllers/status.js`, `utils/connectivity.js` | `src/modules/status/status.routes.js`, `status.controller.js`, `status.service.js`. |
+| `routes/sync.js`, paused route from `routes/library.js`, `controllers/sync.js`, `controllers/folder.js`, paused query from `controllers/dashboard.js` | `src/modules/sync/sync.routes.js`, `sync.controller.js`, `sync.service.js`, `sync-folder.service.js`, `sync.validator.js`. |
+| `utils/imap.js`, IMAP transport helpers from `utils/mail.js` | `src/modules/mailbox/mailbox.service.js` and `mailbox-imap.js`, called by status, sync, and attachment services. |
+| `models/index.js` | Split its schemas into `src/modules/mailbox/mail-account.model.js`, `src/modules/sync/sync-job.model.js`, `src/modules/mail/email.model.js`, and `src/modules/attachment/{attachment,extracted-content}.model.js`. Update imports and model registration explicitly. |
+| Mail routes and functions in `routes/library.js`, `controllers/library.js` | `src/modules/mail/mail.routes.js`, `mail.controller.js`, `mail.service.js`, `mail.validator.js`. Mailbox identity helpers go to `src/modules/mailbox/mailbox.service.js`. |
+| Mail parsing in `utils/mail.js`, `utils/bulkHeaders.js`, `utils/headerBackfill.js` | `src/modules/mail/mail-parser.js`, `bulk-headers.js`, `header-backfill.service.js`. |
+| Attachment and file routes and functions in `routes/library.js`, `controllers/library.js`, plus `controllers/attachments.js`, `controllers/retry.js` | `src/modules/attachment/attachment.routes.js`, `attachment.controller.js`, `attachment.service.js`, `attachment-retry.service.js`, `attachment.validator.js`. Inject the existing sync exclusivity function from the app composition layer. |
+| `utils/storage.js`, `utils/extract.js`, `utils/extractionQueue.js` | `src/modules/attachment/storage.js`, `extract.js`, `extraction-queue.service.js`. Preserve the child worker, fixtures, and OCR language-data resolution. |
+| Stats route in `routes/library.js`, stats from `controllers/dashboard.js`, aggregation from `controllers/analysis.js` | `src/modules/dashboard/dashboard.routes.js`, `dashboard.controller.js`, `dashboard.service.js`; call feature services for analysis summaries. |
+| `routes/departments.js`, `controllers/departments.js`, `models/Department.js`, `utils/department.js` | `src/modules/department/department.routes.js`, `department.controller.js`, `department.service.js`, `department.validator.js`, `department.model.js`. |
+| Category routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/MailAnalysis.js` | `src/modules/category/category.routes.js`, `category.controller.js`, `category.service.js`, `category.validator.js`, `mail-analysis.model.js`. |
+| Candidate routes and functions from `routes/analysis.js`, `controllers/analysis.js`, `models/Candidate.js`, `utils/resumePriority.js` | `src/modules/candidate/candidate.routes.js`, `candidate.controller.js`, `candidate.service.js`, `candidate.validator.js`, `candidate.model.js`. |
+| AI status, score, and retry routes in `routes/analysis.js`, AI status from `controllers/analysis.js`, `utils/{resumeQueue,resumeScreen,rules}.js`, `models/ResumeDocument.js` | `src/modules/resume/resume.routes.js`, `resume.controller.js`, `resume.service.js`, `resume-queue.service.js`, `resume-screen.js`, `rules.js`, `resume-document.model.js`. Keep rule exports until their usage is agreed. |
+| `utils/brainer/{index,selectModel,openrouter,mask,resumeOutput}.js`, `models/AiRequest.js`, `utils/aiRetention.js` | `src/modules/brainer/brainer.service.js`, `select-model.js`, `openrouter.js`, `mask.js`, `resume-output.js`, `ai-request.model.js`, `ai-retention.service.js`. |
+| `utils/brainer/prompts.js` | Keep its explicitly requested path until the owner approves moving it to `src/modules/brainer/prompts.js`. |
+| `utils/{resetLegacyAi,pruneAiSchema}.js` | `src/modules/resume/reset-legacy-ai.service.js`, `prune-ai-schema.service.js`. Retain CLI entry points. |
+| `utils/dates.js` | `src/utils/dates.js`, shared by mail, sync, dashboard, and resume. |
+| `cleanup.js`, `backfill-headers.js`, `ai-reset-legacy.js`, `smoke.js`, `preflight.js`, `release.js` | Retain their paths and npm commands. Update internal imports and release packaging as required. Use disposable fixtures to test any data-changing script. |
+| `tests/`, `eslint.config.js`, `package.json`, `package-lock.json`, `README.md`, `.env.example` | Retain these locations. Update test imports, scripts, and documentation with each change. CI stays in `.github/workflows/backend.yml`. |
+
+Dependency placement matters when splitting the mixed files. Move the manual category correction write from `resumeQueue.js` into the category service so category does not depend on the resume queue. Let dashboard consume stats from category, candidate, and resume services. Use startup wiring for the sync lock shared with attachment retry.
+
+### Possible retirement, awaiting approval
+
+- Empty-directory placeholders under the existing layer folders may become redundant once their files move. Keep them until approved for removal.
+- Legacy names such as `aiQueuedAt`, `joining_letter`, and `joining_proposal` are still used for cleanup, compatibility, or reading old records. The header backfill, legacy AI reset/pruning, cleanup, release, preflight, and smoke commands also have explicit entry points. Keep all of them in scope for migration.
+- No code was confirmed unused in this inspection. List any later candidate in this log with reference-search evidence and ask before removing it.
+
+## Step 2 checklist
+
+The owner approved Step 2. For each feature, write and run characterization tests before moving it, use disposable MongoDB or stubs with synthetic fixtures, repeat the checks after the move, and commit that feature separately. Record the results here. Keep any behavior or security fix in a separate commit and get approval before changing a contract.
+
+### Implementation log
+
+- Branch created on owner's approval. No existing working-tree changes were staged.
+- Startup and release characterization tests passed against the old layout. `node --test tests/startup.test.js tests/status.test.js tests/unit.test.js` passed 19 tests before source movement. The status characterization was then extended to assert the full response and check order for the next baseline run.
+- Cached MongoDB 8.3.16 in a temporary test directory. With both AI flags false and runtime downloads disabled, `npm --prefix server test` passed 72 tests, with one OCR test reserved for `test:acceptance:real`, and zero failures.
+- Split startup from the Express factory under `server/src/`. Kept `server/server.js` as the launcher and existing import path. Added recursive `src/` packaging with release characterization. After the move, lint and all 19 startup, status, and unit checks passed.
+
+- [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
+- [x] Split app construction from startup and add packaging coverage for migrated paths.
+- [ ] Move status and its connectivity checks.
+- [ ] Move departments, model, and seed logic.
+- [ ] Move mailbox connection and account identity.
+- [ ] Move mail list, detail, parsing, and header backfill.
+- [ ] Move attachment browsing and raw file serving.
+- [ ] Move storage, attachment downloads, and extraction queue/worker.
+- [ ] Move sync and paused-run behavior.
+- [ ] Move attachment retry and preserve its shared sync lock.
+- [ ] Move dashboard stats.
+- [ ] Move Brainer and request retention with fake-provider checks.
+- [ ] Move category reads and manual category correction.
+- [ ] Move candidate reads and edits, then rank handling.
+- [ ] Move resume screening, scoring, retry, and AI status.
+- [ ] Finish ESM, Zod, and Vitest/Supertest adoption in scoped changes. Keep existing request acceptance and error responses covered by the characterization tests.
+- [ ] Verify maintenance commands, app startup paths, release, backend lint, and the full synthetic test suite. Update README, CI, and this log.
+
+## Questions for approval
+
+1. The owner approved starting Step 2. Preserve `/api`, request and response formats, and database fields. Keep the remaining decisions open.
+2. May `server/utils/brainer/prompts.js` move with Brainer, or should it stay at the explicitly specified path?
+3. For a later behavior-fix commit, should manual resume scoring also be limited to the previous Kolkata month? Should on-demand ranking keep both months of saved profiles?
+4. Is the app intended to remain loopback-only? Should an explicit bind check, origin check for changes, or request limits be planned as separate fixes? They can affect existing callers.
+5. Can you identify the current Phase 2 acceptance document, and is a local MongoDB test binary available? The full baseline needs the binary or permission to download it.
+6. Should the earlier `prograss.md` remain as a historical plan? This report uses `progress.md` as the active log.
