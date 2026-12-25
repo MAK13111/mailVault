@@ -1,6 +1,6 @@
-const { fail } = require('../../middlewares/api')
-const { createResumeQueue } = require('./resume-queue.service')
-const { aiStatus } = require('./resume.service')
+import { fail } from '../../middlewares/api.js'
+import { createResumeQueue } from './resume-queue.service.js'
+import { aiStatus } from './resume.service.js'
 
 function resumeController(config) {
   const queue = config.aiQueue || createResumeQueue(config)
@@ -16,5 +16,4 @@ function resumeController(config) {
     },
   }
 }
-
-module.exports = { resumeController }
+export { resumeController }

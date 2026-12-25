@@ -1,23 +1,24 @@
-const assert = require('node:assert/strict')
-const { execFile } = require('node:child_process')
-const fs = require('node:fs/promises')
-const os = require('node:os')
-const path = require('node:path')
-const { test } = require('node:test')
-const { promisify } = require('node:util')
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { promisify } from 'node:util'
 
 const run = promisify(execFile)
-const serverRoot = path.resolve(__dirname, '..')
+const serverRoot = path.resolve(import.meta.dirname, '..')
 const loadApp = `
-  const assert = require('node:assert/strict')
-  const { createApp } = require('./server.js')
-  assert.equal(require('mongoose').connection.readyState, 0)
+  import assert from 'node:assert/strict'
+  import mongoose from 'mongoose'
+  import { createApp } from './server.js'
+  assert.equal(mongoose.connection.readyState, 0)
   assert.equal(typeof createApp('http://127.0.0.1:5173').listen, 'function')
-  assert.equal(require('mongoose').connection.readyState, 0)
+  assert.equal(mongoose.connection.readyState, 0)
 `
 
 test('the server entry can construct an app without connecting to MongoDB or opening a listener', async () => {
-  const result = await run(process.execPath, ['-e', loadApp], { cwd: serverRoot, timeout: 15000 })
+  const result = await run(process.execPath, ['--input-type=module', '-e', loadApp], { cwd: serverRoot, timeout: 15000 })
   assert.equal(result.stdout, '')
   assert.equal(result.stderr, '')
 })
@@ -48,12 +49,11 @@ test('a release includes a loadable server entry and excludes private workspace 
   assert.ok(manifest.hashes['.env.example'])
   assert.equal(manifest.hashes['.env'], undefined)
   assert.equal((await fs.readdir(artifact)).includes('Storage'), false)
-  await run(process.execPath, ['-e', loadApp], {
-    cwd: artifact, env: { ...process.env, NODE_PATH: path.join(serverRoot, 'node_modules') }, timeout: 15000,
-  })
+  await fs.symlink(path.join(serverRoot, 'node_modules'), path.join(artifact, 'node_modules'), 'junction')
+  await run(process.execPath, ['--input-type=module', '-e', loadApp], { cwd: artifact, timeout: 15000 })
   await assert.rejects(run(process.execPath, ['server.js'], {
     cwd: artifact,
-    env: { ...process.env, MONGODB_URI: '', NODE_PATH: path.join(serverRoot, 'node_modules') },
+    env: { ...process.env, MONGODB_URI: '' },
     timeout: 15000,
   }), error => error.code === 1 && error.stderr.trim() === 'Startup failed. Check environment settings and port.')
 })

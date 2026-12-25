@@ -1,14 +1,16 @@
-const { Buffer } = require('node:buffer')
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { once } = require('node:events')
-const { Readable } = require('node:stream')
-const { setTimeout: wait } = require('node:timers/promises')
-const { createApp } = require('../server')
-const { recoverRuns } = require('../src/modules/sync/sync.service')
-const { Email, SyncJob, MailAccount } = require('../src/config/models')
+import { Buffer } from 'node:buffer'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { once } from 'node:events'
+import { Readable } from 'node:stream'
+import { setTimeout as wait } from 'node:timers/promises'
+import { createApp } from '../server.js'
+import { recoverRuns } from '../src/modules/sync/sync.service.js'
+import { Email, SyncJob, MailAccount } from '../src/config/models.js'
+
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

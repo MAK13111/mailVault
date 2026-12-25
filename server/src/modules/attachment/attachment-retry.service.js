@@ -1,11 +1,11 @@
-const Attachment = require('./attachment.model')
-const Email = require('../mail/email.model')
-const { fail } = require('../../middlewares/api')
-const { checkConnection } = require('../status/status.service')
-const { findPart, checkedPath } = require('./attachment.service')
-const { savePart } = require('./attachment-download.service')
-const { documentInfo, parts } = require('../../utils/document-info')
-const { createClient, openFolder, loginError } = require('../mailbox/mailbox-imap')
+import Attachment from './attachment.model.js'
+import Email from '../mail/email.model.js'
+import { fail } from '../../middlewares/api.js'
+import { checkConnection } from '../status/status.service.js'
+import { findPart, checkedPath } from './attachment.service.js'
+import { savePart } from './attachment-download.service.js'
+import { documentInfo, parts } from '../../utils/document-info.js'
+import { createClient, openFolder, loginError } from '../mailbox/mailbox-imap.js'
 
 async function retryDownload(config, services, mail, part) {
   const status = await checkConnection(config, services)
@@ -51,5 +51,4 @@ async function retry(config, services, id) {
   config.queue.enqueue(part.fileId)
   return { id, fileId: part.fileId, extractionStatus: 'not_extracted' }
 }
-
-module.exports = { retry }
+export { retry }

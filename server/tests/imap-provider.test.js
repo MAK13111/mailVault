@@ -1,14 +1,17 @@
-const { Buffer } = require('node:buffer')
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { EventEmitter } = require('node:events')
-const { readConfig } = require('../src/config/env')
-const { fields } = require('../src/modules/mail/mail-parser')
-const { createClient, resolveSentFolder, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
-const { accountId, mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
+import { Buffer } from 'node:buffer'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { readConfig } from '../src/config/env.js'
+import { fields } from '../src/modules/mail/mail-parser.js'
+import { createClient, resolveSentFolder, openFolder, loginError } from '../src/modules/mailbox/mailbox-imap.js'
+import { accountId, mailboxFilter } from '../src/modules/mailbox/mailbox.service.js'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
 
 test('mailbox identity scopes saved data by address, host and port and excludes unrelated accounts', async t => {
-  const { MailAccount } = require('../src/config/models')
+  const { MailAccount } = require('../src/config/models.js')
   const id = '0123456789abcdef01234567'
   const config = { mailUser: 'archive@example.org', imapHost: 'mail.example.org', imapPort: 1993 }
   const stored = mailboxFilter(config)
@@ -93,8 +96,8 @@ test('connection limit is distinguished from generic failures', () => {
 })
 
 test('connection limits pause an active run and resume uses its saved folder', { timeout: 8000 }, async t => {
-  const { MailAccount, SyncJob } = require('../src/config/models')
-  const { syncController } = require('../src/modules/sync/sync.service')
+  const { MailAccount, SyncJob } = require('../src/config/models.js')
+  const { syncController } = require('../src/modules/sync/sync.service.js')
   const { setImmediate: tick } = require('node:timers/promises')
   const jobs = []
   const account = { id: 'test-account' }
@@ -166,7 +169,7 @@ test('connection limits pause an active run and resume uses its saved folder', {
 
 test('HTML-only mail is converted to plain text by the installed parser', async () => {
   const { Readable } = require('node:stream')
-  const { readBody } = require('../src/modules/mail/mail-parser')
+  const { readBody } = require('../src/modules/mail/mail-parser.js')
   const client = {
     async download(uid, part, options) {
       assert.equal(uid, '12')

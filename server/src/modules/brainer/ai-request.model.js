@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const schema = new Schema({
   task: { type: String, enum: ['analyze_resume_document', 'rank_resumes'], required: true },
@@ -24,4 +26,4 @@ schema.index({ inputHash: 1, promptVersion: 1, status: 1 })
 schema.index({ emailId: 1 })
 schema.index({ createdAt: 1 })
 
-module.exports = model('AiRequest', schema, 'ai_requests')
+export default model('AiRequest', schema, 'ai_requests')

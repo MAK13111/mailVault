@@ -1,8 +1,10 @@
-const { Router } = require('express')
-const { validId } = require('../../middlewares/api')
-const { attachmentController } = require('./attachment.controller')
+import express from 'express'
+import { validId } from '../../middlewares/api.js'
+import { attachmentController } from './attachment.controller.js'
 
-module.exports = function attachmentRoutes(config, services, exclusive) {
+const { Router } = express
+
+export default function attachmentRoutes(config, services, exclusive) {
   const router = Router()
   const { list, detail, file, retry } = attachmentController(config, services, exclusive)
   router.param('id', validId)

@@ -1,6 +1,6 @@
-const { attachments, attachment, rawFile } = require('./attachment.service')
-const { retry } = require('./attachment-retry.service')
-const { sendError } = require('../../middlewares/api')
+import { attachments, attachment, rawFile } from './attachment.service.js'
+import { retry } from './attachment-retry.service.js'
+import { sendError } from '../../middlewares/api.js'
 
 function attachmentController(config, services, exclusive) {
   return {
@@ -14,5 +14,4 @@ function attachmentController(config, services, exclusive) {
     },
   }
 }
-
-module.exports = { attachmentController }
+export { attachmentController }

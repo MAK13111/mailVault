@@ -1,21 +1,21 @@
-const { randomUUID } = require('node:crypto')
-const { setInterval, clearInterval } = require('node:timers')
-const MailAccount = require('../mailbox/mail-account.model')
-const Email = require('../mail/email.model')
-const Attachment = require('../attachment/attachment.model')
-const ExtractedContent = require('../attachment/extracted-content.model')
-const Candidate = require('../candidate/candidate.model')
-const MailAnalysis = require('../category/mail-analysis.model')
-const Department = require('../department/department.model')
-const ResumeDocument = require('./resume-document.model')
-const { fail } = require('../../middlewares/api')
-const { accountId } = require('../mailbox/mailbox.service')
-const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('../../utils/dates')
-const { resumePriority } = require('../candidate/candidate-priority.service')
-const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
-const { isResume } = require('./resume-screen')
-const { attachmentsFinished } = require('./rules')
-const { writeManualCategory } = require('../category/category.service')
+import { randomUUID } from 'node:crypto'
+import { setInterval, clearInterval } from 'node:timers'
+import MailAccount from '../mailbox/mail-account.model.js'
+import Email from '../mail/email.model.js'
+import Attachment from '../attachment/attachment.model.js'
+import ExtractedContent from '../attachment/extracted-content.model.js'
+import Candidate from '../candidate/candidate.model.js'
+import MailAnalysis from '../category/mail-analysis.model.js'
+import Department from '../department/department.model.js'
+import ResumeDocument from './resume-document.model.js'
+import { fail } from '../../middlewares/api.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { currentAndPreviousCalendarMonth, previousCalendarMonth } from '../../utils/dates.js'
+import { resumePriority } from '../candidate/candidate-priority.service.js'
+import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { isResume } from './resume-screen.js'
+import { attachmentsFinished } from './rules.js'
+import { writeManualCategory } from '../category/category.service.js'
 
 const readyMail = { direction: 'received', $or: [
   { processingStatus: 'done' }, { processingStatus: 'failed', failureStage: 'attachment' },
@@ -222,5 +222,4 @@ function createResumeQueue(config) {
 
   return { start, recover, stop, enqueue: () => { void recover() }, retryFailed, correctCategory, scorePreviousTwoMonths }
 }
-
-module.exports = { createResumeQueue }
+export { createResumeQueue }

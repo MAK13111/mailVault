@@ -1,6 +1,6 @@
-const { parseRange } = require('../../utils/dates')
-const { failureCode, paused } = require('./sync.service')
-const { connectionErrors: errors } = require('../../constants/connection-errors')
+import { parseRange } from '../../utils/dates.js'
+import { failureCode, paused } from './sync.service.js'
+import { connectionErrors as errors } from '../../constants/connection-errors.js'
 
 const messages = {
   ...errors, INVALID_INPUT: [400, 'Invalid dates or run ID'], NOT_FOUND: [404, 'Paused run not found'],
@@ -36,5 +36,4 @@ function syncHandlers(config, sync) {
     }, 202),
   }
 }
-
-module.exports = { syncHandlers }
+export { syncHandlers }

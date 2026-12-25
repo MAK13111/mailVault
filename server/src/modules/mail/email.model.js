@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const required = type => ({ type, required: true })
 const ref = name => ({ ...required(Schema.Types.ObjectId), ref: name })
@@ -28,4 +30,4 @@ email.index({ accountId: 1, folder: 1, uidValidity: 1, uid: 1 }, { unique: true 
 email.index({ messageId: 1 })
 email.index({ receivedAt: 1 })
 
-module.exports = model('Email', email, 'emails')
+export default model('Email', email, 'emails')

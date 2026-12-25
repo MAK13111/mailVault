@@ -1,4 +1,8 @@
-const { text } = require('node:stream/consumers')
+import { text } from 'node:stream/consumers'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+
 async function readBody(client, uid, nodes) {
   const inline = nodes.filter(node => !node.attachment)
   const body = inline.find(node => node.type === 'text/plain') ||
@@ -26,5 +30,4 @@ function fields(message) {
     receivedAt: message.internalDate
   }
 }
-
-module.exports = { fields, readBody }
+export { fields, readBody }

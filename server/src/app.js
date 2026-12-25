@@ -1,17 +1,17 @@
-const express = require('express')
-const cors = require('cors')
-const syncRoutes = require('./modules/sync/sync.routes')
-const dashboardRoutes = require('./modules/dashboard/dashboard.routes')
-const { handleError, sendError } = require('./middlewares/api')
-const { syncController } = require('./modules/sync/sync.service')
-const statusRoutes = require('./modules/status/status.routes')
-const departmentRoutes = require('./modules/department/department.routes')
-const resumeRoutes = require('./modules/resume/resume.routes')
-const categoryRoutes = require('./modules/category/category.routes')
-const candidateRoutes = require('./modules/candidate/candidate.routes')
-const mailRoutes = require('./modules/mail/mail.routes')
-const attachmentRoutes = require('./modules/attachment/attachment.routes')
-const { mailAttachmentRecords } = require('./modules/attachment/attachment.service')
+import express from 'express'
+import cors from 'cors'
+import syncRoutes from './modules/sync/sync.routes.js'
+import dashboardRoutes from './modules/dashboard/dashboard.routes.js'
+import { handleError, sendError } from './middlewares/api.js'
+import { syncController } from './modules/sync/sync.service.js'
+import statusRoutes from './modules/status/status.routes.js'
+import departmentRoutes from './modules/department/department.routes.js'
+import resumeRoutes from './modules/resume/resume.routes.js'
+import categoryRoutes from './modules/category/category.routes.js'
+import candidateRoutes from './modules/candidate/candidate.routes.js'
+import mailRoutes from './modules/mail/mail.routes.js'
+import attachmentRoutes from './modules/attachment/attachment.routes.js'
+import { mailAttachmentRecords } from './modules/attachment/attachment.service.js'
 
 function createApp(origin, config = {}, services) {
   const app = express()
@@ -36,5 +36,4 @@ function createApp(origin, config = {}, services) {
   app.use(handleError)
   return app
 }
-
-module.exports = { createApp }
+export { createApp }

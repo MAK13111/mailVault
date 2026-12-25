@@ -1,7 +1,9 @@
-const { Router } = require('express')
-const { dashboardController } = require('./dashboard.controller')
+import express from 'express'
+import { dashboardController } from './dashboard.controller.js'
 
-module.exports = function dashboardRoutes(config) {
+const { Router } = express
+
+export default function dashboardRoutes(config) {
   const router = Router()
   router.get('/stats', dashboardController(config))
   return router

@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. All feature moves and shared paths have passed focused verification. ESM and validation tooling are next.
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. The feature modules and ESM conversion have passed verification. Zod and the Vitest contract runner are next.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -132,6 +132,7 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Moved candidate list, edits, ranking, priority logic, and the Candidate model into `src/modules/candidate/`. Four pre-move tests passed with added ranking gate and candidate response assertions. Lint and seven focused tests passed afterward, covering both phases' AI boundaries, candidate edits and filters, and fake ranking.
 - Moved resume screening, scoring, retry, status, and legacy maintenance helpers into `src/modules/resume/`. Dashboard analysis now uses the category, candidate, and resume services directly. Four pre-move checks passed with exact disabled-scoring and invalid-retry responses. Lint and all 10 focused checks passed after the move. The scoring and ranking windows were preserved.
 - Moved configuration, model registration, API middleware, and date utilities under `src/`. Preserved the original `Storage/` and `.env` bases and removed an import cycle between mail and attachment by passing the existing attachment queries from app setup. Four pre-move config/unit checks passed. Lint and 25 checks passed afterward, and a source check confirmed one-way dependencies across all 11 modules.
+- Converted the backend and existing test entry points to ESM. Kept `createRequire` for runtime package resolution and lazy readers where needed. The first release smoke check identified that ESM does not use `NODE_PATH`. The fixture now links dependencies from the release directory, and the full suite passed with 75 passes, zero failures, and the separate OCR case skipped. Lint also passed. Source checks confirmed the original 23 route methods and URLs and one-way imports across the 11 modules.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
@@ -149,7 +150,8 @@ The owner approved Step 2. For each feature, write and run characterization test
 - [x] Move candidate reads and edits, then rank handling.
 - [x] Move resume screening, scoring, retry, and AI status.
 - [x] Move shared configuration, middleware, and date utilities. Verify module dependencies and packaged entry points.
-- [ ] Finish ESM, Zod, and Vitest/Supertest adoption in scoped changes. Keep existing request acceptance and error responses covered by the characterization tests.
+- [x] Convert backend source, startup, commands, and the original suite to ESM.
+- [ ] Adopt Zod and run API contract tests with Vitest and Supertest. Preserve the original characterization suite and wire the new checks into CI.
 - [ ] Verify maintenance commands, app startup paths, release, backend lint, and the full synthetic test suite. Update README, CI, and this log.
 
 ## Questions for approval

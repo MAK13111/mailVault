@@ -1,9 +1,13 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { Attachment, ExtractedContent } = require('../src/config/models')
-const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { Attachment, ExtractedContent } from '../src/config/models.js'
+import { createQueue } from '../src/modules/attachment/extraction-queue.service.js'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('recover pending downloads once per file, share results, continue after failure and repair interrupted writes', async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
@@ -41,7 +45,7 @@ test('recover pending downloads once per file, share results, continue after fai
   await queue.recover()
   await queue.stop()
   assert.equal(calls.length, 2)
-  await Attachment.updateMany({ fileId: ids[1] }, { extractionError: require('../src/modules/attachment/extract').missingReader })
+  await Attachment.updateMany({ fileId: ids[1] }, { extractionError: require('../src/modules/attachment/extract.js').missingReader })
   const restored = createQueue({ storagePath: 'Storage' }, async () => ({ result }))
   await restored.recover()
   await restored.idle()

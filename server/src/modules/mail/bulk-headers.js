@@ -28,5 +28,4 @@ function bulkHeaderFields(headers) {
       autoSubmitted.some(value => value && value.split(';')[0].trim() !== 'no'),
   }
 }
-
-module.exports = { bulkHeaderFields, bulkHeaderNames }
+export { bulkHeaderFields, bulkHeaderNames }

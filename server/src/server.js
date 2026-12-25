@@ -1,20 +1,22 @@
-const path = require('node:path')
-const { once } = require('node:events')
-const mongoose = require('mongoose')
-const { createApp } = require('./app')
-const { readConfig } = require('./config/env')
-const { connectDatabase } = require('./config/db')
-const { createResumeQueue } = require('./modules/resume/resume-queue.service')
-const { refreshLowResumePriorities } = require('./modules/candidate/candidate-priority.service')
-const { createBrainer } = require('./modules/brainer/brainer.service')
-const { startAiRetention } = require('./modules/brainer/ai-retention.service')
-const { createQueue } = require('./modules/attachment/extraction-queue.service')
-const { prepareStorage } = require('./modules/attachment/storage.service')
-const { recoverRuns } = require('./modules/sync/sync.service')
-const { seedDepartments } = require('./modules/department/department.service')
+import path from 'node:path'
+import { once } from 'node:events'
+import mongoose from 'mongoose'
+import { createApp } from './app.js'
+import { readConfig } from './config/env.js'
+import { connectDatabase } from './config/db.js'
+import { createResumeQueue } from './modules/resume/resume-queue.service.js'
+import { refreshLowResumePriorities } from './modules/candidate/candidate-priority.service.js'
+import { createBrainer } from './modules/brainer/brainer.service.js'
+import { startAiRetention } from './modules/brainer/ai-retention.service.js'
+import { createQueue } from './modules/attachment/extraction-queue.service.js'
+import { prepareStorage } from './modules/attachment/storage.service.js'
+import { recoverRuns } from './modules/sync/sync.service.js'
+import { seedDepartments } from './modules/department/department.service.js'
+import dotenv from 'dotenv'
+import { isEntrypoint } from './utils/entrypoint.js'
 
 async function start() {
-  require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true })
+  dotenv.config({ path: path.join(import.meta.dirname, '..', '.env'), quiet: true })
   const config = readConfig(process.env)
   await connectDatabase(config.mongoUri)
   await refreshLowResumePriorities()
@@ -59,6 +61,5 @@ function startServer() {
   })
 }
 
-if (require.main === module) void startServer()
-
-module.exports = { startServer }
+if (isEntrypoint(import.meta.url)) void startServer()
+export { startServer }

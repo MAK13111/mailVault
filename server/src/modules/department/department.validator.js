@@ -1,4 +1,4 @@
-const { fail } = require('../../middlewares/api')
+import { fail } from '../../middlewares/api.js'
 
 function fields(body, creating) {
   const allowed = ['name', 'description', 'requiredSkills', 'isActive']
@@ -35,5 +35,4 @@ function validateDepartment(req, _res, next) {
   req.validated = { body: fields(req.body, !req.params.id) }
   next()
 }
-
-module.exports = { validateDepartment }
+export { validateDepartment }

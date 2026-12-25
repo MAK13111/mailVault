@@ -1,8 +1,10 @@
-const { Router } = require('express')
-const { validId } = require('../../middlewares/api')
-const { categoryController } = require('./category.controller')
+import express from 'express'
+import { validId } from '../../middlewares/api.js'
+import { categoryController } from './category.controller.js'
 
-module.exports = function categoryRoutes(config) {
+const { Router } = express
+
+export default function categoryRoutes(config) {
   const router = Router()
   const { list, correct } = categoryController(config)
   router.param('id', validId)

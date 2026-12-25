@@ -1,19 +1,23 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { once } = require('node:events')
-const { Readable } = require('node:stream')
-const { setTimeout: wait } = require('node:timers/promises')
-const { performance } = require('node:perf_hooks')
-const fs = require('node:fs/promises')
-const path = require('node:path')
-const os = require('node:os')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { createApp } = require('../server')
-const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
-const { runReader } = require('../src/modules/attachment/extract')
-const { prepareStorage } = require('../src/modules/attachment/storage.service')
-const models = require('../src/config/models')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { Readable } from 'node:stream'
+import { setTimeout as wait } from 'node:timers/promises'
+import { performance } from 'node:perf_hooks'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import os from 'node:os'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { createApp } from '../server.js'
+import { createQueue } from '../src/modules/attachment/extraction-queue.service.js'
+import { runReader } from '../src/modules/attachment/extract.js'
+import { prepareStorage } from '../src/modules/attachment/storage.service.js'
+import models from '../src/config/models.js'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { MongoMemoryServer } = mongoMemoryServer
 
 const real = process.env.REAL_READERS === '1'
 const all = { from: null, to: null }
@@ -30,7 +34,7 @@ test('M7 API acceptance and local performance', { timeout: 240000 }, async t => 
   await mongoose.connect(db.getUri())
   await Promise.all(Object.values(models).map(model => model.init()))
   await prepareStorage(root)
-  const pdf = await fs.readFile(path.join(__dirname, 'fixtures', 'mixed.pdf'))
+  const pdf = await fs.readFile(path.join(import.meta.dirname, 'fixtures', 'mixed.pdf'))
   const config = { storagePath: root, mailUser: 'local@example.invalid', syncSentEnabled: false, ocrEnabled: true }
   let extractions = 0
   let ocrMs

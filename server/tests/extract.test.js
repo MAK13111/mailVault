@@ -1,7 +1,7 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { extract, reason, runReader } = require('../src/modules/attachment/extract')
-const { ExtractedContent } = require('../src/config/models')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { extract, reason, runReader } from '../src/modules/attachment/extract.js'
+import { ExtractedContent } from '../src/config/models.js'
 
 const pdf = { file: 'fixture.pdf', extension: 'pdf', ocrEnabled: true }
 

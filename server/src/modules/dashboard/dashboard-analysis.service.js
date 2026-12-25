@@ -1,9 +1,9 @@
-const Candidate = require('../candidate/candidate.model')
-const { visibleCandidates, withDepartment, priorities } = require('../candidate/candidate.service')
-const { categories, mailStats } = require('../category/category.service')
-const { aiStatus, scoringRun, statusScope } = require('../resume/resume.service')
-const { kolkataDate } = require('../../utils/dates')
-const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
+import Candidate from '../candidate/candidate.model.js'
+import { visibleCandidates, withDepartment, priorities } from '../candidate/candidate.service.js'
+import { categories, mailStats } from '../category/category.service.js'
+import { aiStatus, scoringRun, statusScope } from '../resume/resume.service.js'
+import { kolkataDate } from '../../utils/dates.js'
+import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
 
 const day = 86400000
 
@@ -53,5 +53,4 @@ async function analysisStats(config, account, now) {
     priorityCounts, unviewedViewFirst, needsReview, failed: ai.failed, ai,
   }
 }
-
-module.exports = { analysisStats }
+export { analysisStats }

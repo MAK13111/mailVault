@@ -45,5 +45,4 @@ function previousCalendarMonth(now = new Date()) {
 function currentAndPreviousCalendarMonth(now = new Date()) {
   return { $gte: calendarMonthStart(now, -1), $lt: calendarMonthStart(now, 1) }
 }
-
-module.exports = { currentAndPreviousCalendarMonth, previousCalendarMonth, parseRange, searchRange, inRange, kolkataDate }
+export { currentAndPreviousCalendarMonth, previousCalendarMonth, parseRange, searchRange, inRange, kolkataDate }

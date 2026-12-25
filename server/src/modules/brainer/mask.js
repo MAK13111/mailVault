@@ -23,5 +23,4 @@ function resumeInput(context) {
       requiredSkills: (row.requiredSkills || []).map(mask),
     })) }
 }
-
-module.exports = { mask, resumeInput }
+export { mask, resumeInput }

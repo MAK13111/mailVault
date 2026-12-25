@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const required = type => ({ type, required: true })
 const choice = (values, initial) => ({
@@ -18,4 +20,4 @@ content.virtual('lowConfidence').get(function () {
 content.set('toJSON', { virtuals: true })
 content.index({ fileId: 1 }, { unique: true })
 
-module.exports = model('ExtractedContent', content, 'extracted_contents')
+export default model('ExtractedContent', content, 'extracted_contents')

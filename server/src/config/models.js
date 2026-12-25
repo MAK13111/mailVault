@@ -1,12 +1,13 @@
-module.exports = {
-  AiRequest: require('../modules/brainer/ai-request.model'),
-  Department: require('../modules/department/department.model'),
-  MailAnalysis: require('../modules/category/mail-analysis.model'),
-  Candidate: require('../modules/candidate/candidate.model'),
-  ResumeDocument: require('../modules/resume/resume-document.model'),
-  MailAccount: require('../modules/mailbox/mail-account.model'),
-  SyncJob: require('../modules/sync/sync-job.model'),
-  Email: require('../modules/mail/email.model'),
-  Attachment: require('../modules/attachment/attachment.model'),
-  ExtractedContent: require('../modules/attachment/extracted-content.model')
-}
+import AiRequest from '../modules/brainer/ai-request.model.js'
+import Department from '../modules/department/department.model.js'
+import MailAnalysis from '../modules/category/mail-analysis.model.js'
+import Candidate from '../modules/candidate/candidate.model.js'
+import ResumeDocument from '../modules/resume/resume-document.model.js'
+import MailAccount from '../modules/mailbox/mail-account.model.js'
+import SyncJob from '../modules/sync/sync-job.model.js'
+import Email from '../modules/mail/email.model.js'
+import Attachment from '../modules/attachment/attachment.model.js'
+import ExtractedContent from '../modules/attachment/extracted-content.model.js'
+
+export { AiRequest, Department, MailAnalysis, Candidate, ResumeDocument, MailAccount, SyncJob, Email, Attachment, ExtractedContent }
+export default { AiRequest, Department, MailAnalysis, Candidate, ResumeDocument, MailAccount, SyncJob, Email, Attachment, ExtractedContent }

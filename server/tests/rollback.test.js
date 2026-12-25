@@ -1,15 +1,19 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const os = require('node:os')
-const fs = require('node:fs/promises')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { once } = require('node:events')
-const { createApp } = require('../server')
-const { MailAccount, Email, Attachment } = require('../src/config/models')
-const { stage, prepareStorage, publish, filePath } = require('../src/modules/attachment/storage.service')
-const { createReadStream } = require('node:fs')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import os from 'node:os'
+import fs from 'node:fs/promises'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { once } from 'node:events'
+import { createApp } from '../server.js'
+import { MailAccount, Email, Attachment } from '../src/config/models.js'
+import { stage, prepareStorage, publish, filePath } from '../src/modules/attachment/storage.service.js'
+import { createReadStream } from 'node:fs'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('M8 restore a stopped MongoDB snapshot and Storage into fresh paths, then smoke-test the API', { timeout: 240000 }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-restore-'))
@@ -37,7 +41,7 @@ test('M8 restore a stopped MongoDB snapshot and Storage into fresh paths, then s
   const account = await MailAccount.create({ email: mailUser, connectionStatus: 'connected' })
   const email = await Email.create({ accountId: account.id, folder: 'INBOX', direction: 'received',
     uidValidity: '1', uid: 1, receivedAt: new Date(), processingStatus: 'done', subject: 'before', hasAttachments: true })
-  const fixture = path.join(__dirname, 'fixtures', 'mixed.pdf')
+  const fixture = path.join(import.meta.dirname, 'fixtures', 'mixed.pdf')
   const data = await stage(storage, createReadStream(fixture))
   const fileId = await publish(storage, data, 'pdf', 'test')
   await Attachment.create({ emailId: email.id, uid: 1, partId: '2', extension: 'pdf', fileId,

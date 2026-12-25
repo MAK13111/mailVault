@@ -1,9 +1,9 @@
-const Email = require('../mail/email.model')
-const MailAnalysis = require('./mail-analysis.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../middlewares/api')
-const { option, checkBody, pageResults } = require('../../utils/analysis-input')
-const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
+import Email from '../mail/email.model.js'
+import MailAnalysis from './mail-analysis.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { fail, pageOf } from '../../middlewares/api.js'
+import { option, checkBody, pageResults } from '../../utils/analysis-input.js'
+import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
 
 const categories = ['resume', 'others']
 
@@ -91,5 +91,4 @@ async function mailStats(account, startDate, scope) {
   const [result] = await Email.aggregate([...matchMails(account), { $facet: groups }])
   return result
 }
-
-module.exports = { categorized, correctCategory, writeManualCategory, matchMails, categories, mailStats }
+export { categorized, correctCategory, writeManualCategory, matchMails, categories, mailStats }

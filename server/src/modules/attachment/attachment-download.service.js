@@ -1,9 +1,9 @@
-const fs = require('node:fs/promises')
-const Attachment = require('./attachment.model')
-const Email = require('../mail/email.model')
-const { stage, validSignature, stored, publish } = require('./storage.service')
-const { documentInfo } = require('../../utils/document-info')
-const { loginError } = require('../mailbox/mailbox-imap')
+import fs from 'node:fs/promises'
+import Attachment from './attachment.model.js'
+import Email from '../mail/email.model.js'
+import { stage, validSignature, stored, publish } from './storage.service.js'
+import { documentInfo } from '../../utils/document-info.js'
+import { loginError } from '../mailbox/mailbox-imap.js'
 
 function fatal(error) {
   return loginError(error) !== 'INTERNAL' || error.name?.startsWith('Mongo') ||
@@ -101,5 +101,4 @@ async function repair(client, id, files, config) {
     await mail.save()
   }
 }
-
-module.exports = { savePart, missingFiles, saveAttachments, repair, fatal }
+export { savePart, missingFiles, saveAttachments, repair, fatal }

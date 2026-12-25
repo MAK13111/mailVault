@@ -1,12 +1,12 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { Buffer } = require('node:buffer')
-const { Readable } = require('node:stream')
-const fs = require('node:fs/promises')
-const path = require('node:path')
-const os = require('node:os')
-const { stage, prepareStorage, filePath, validSignature, limit, publish, stored } = require('../src/modules/attachment/storage.service')
-const { documentInfo, parts } = require('../src/utils/document-info')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import { Readable } from 'node:stream'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import os from 'node:os'
+import { stage, prepareStorage, filePath, validSignature, limit, publish, stored } from '../src/modules/attachment/storage.service.js'
+import { documentInfo, parts } from '../src/utils/document-info.js'
 
 async function storage(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-check-'))

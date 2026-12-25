@@ -42,5 +42,4 @@ function parseRanking(raw, input) {
   }
   return { ranking: value.ranking.map(({ id, score, reason }) => ({ id, score, reason })) }
 }
-
-module.exports = { parseResume, parseRanking, sections }
+export { parseResume, parseRanking, sections }

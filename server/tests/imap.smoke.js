@@ -1,11 +1,11 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const net = require('node:net')
-const { once } = require('node:events')
-const { createInterface } = require('node:readline')
-const { ImapFlow } = require('imapflow')
-const { bulkHeaderNames } = require('../src/modules/mail/bulk-headers')
-const { openFolder } = require('../src/modules/mailbox/mailbox-imap')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import net from 'node:net'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { ImapFlow } from 'imapflow'
+import { bulkHeaderNames } from '../src/modules/mail/bulk-headers.js'
+import { openFolder } from '../src/modules/mailbox/mailbox-imap.js'
 
 test('ImapFlow issues EXAMINE and PEEK on loopback, without changing flags', { timeout: 30000 }, async t => {
   const seen = [false, true]

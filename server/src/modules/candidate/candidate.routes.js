@@ -1,8 +1,10 @@
-const { Router } = require('express')
-const { validId } = require('../../middlewares/api')
-const { candidateController } = require('./candidate.controller')
+import express from 'express'
+import { validId } from '../../middlewares/api.js'
+import { candidateController } from './candidate.controller.js'
 
-module.exports = function candidateRoutes(config) {
+const { Router } = express
+
+export default function candidateRoutes(config) {
   const router = Router()
   const { list, edit, rank } = candidateController(config)
   router.param('id', validId)

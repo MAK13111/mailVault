@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const required = type => ({ type, required: true })
 const ref = name => ({ ...required(Schema.Types.ObjectId), ref: name })
@@ -20,4 +22,4 @@ attachment.index({ emailId: 1, partId: 1 }, { unique: true })
 attachment.index({ sha256: 1 })
 attachment.index({ fileId: 1 })
 
-module.exports = model('Attachment', attachment, 'attachments')
+export default model('Attachment', attachment, 'attachments')

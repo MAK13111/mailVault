@@ -1,4 +1,4 @@
-const path = require('node:path')
+import path from 'node:path'
 
 const documentTypes = {
   pdf: 'application/pdf',
@@ -22,5 +22,4 @@ function parts(node) {
   }
   return node.childNodes?.length ? node.childNodes.flatMap(parts) : [node]
 }
-
-module.exports = { documentInfo, documentTypes, parts }
+export { documentInfo, documentTypes, parts }

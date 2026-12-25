@@ -1,8 +1,9 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { EventEmitter, once } = require('node:events')
-const { createApp } = require('../server')
-const { isReachable } = require('../src/modules/status/connectivity')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter, once } from 'node:events'
+import { createApp } from '../server.js'
+import { isReachable } from '../src/modules/status/connectivity.js'
+import { verifyLogin } from '../src/modules/mailbox/mailbox-imap.js'
 
 test('network probe closes its socket on success, timeout and connection failure', async () => {
   for (const event of ['connect', 'timeout', 'error']) {
@@ -63,7 +64,6 @@ for (const [result, status, message, checks] of [
   })
 }
 
-const { verifyLogin } = require('../src/modules/mailbox/mailbox-imap')
 
 for (const [failure, expected] of [
   [null, 'connected'],

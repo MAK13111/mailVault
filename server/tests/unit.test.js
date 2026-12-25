@@ -1,11 +1,11 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const { once } = require('node:events')
-const { readConfig } = require('../src/config/env')
-const { connectDatabase } = require('../src/config/db')
-const { createApp } = require('../server')
-const { MailAccount, Email, Attachment, SyncJob, ExtractedContent } = require('../src/config/models')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import { once } from 'node:events'
+import { readConfig } from '../src/config/env.js'
+import { connectDatabase } from '../src/config/db.js'
+import { createApp } from '../server.js'
+import { MailAccount, Email, Attachment, SyncJob, ExtractedContent } from '../src/config/models.js'
 
 const env = { MONGODB_URI: 'mongodb://127.0.0.1/test', MAIL_USER: 'test@example.org', MAIL_PASSWORD: 'fixture', IMAP_HOST: 'imap.hostinger.com' }
 
@@ -18,9 +18,9 @@ test('configuration rejects missing settings and invalid overrides', () => {
   }
   assert.equal(readConfig(env).host, '127.0.0.1')
   assert.equal(readConfig(env).port, 5000)
-  assert.equal(readConfig(env).storagePath, path.resolve(__dirname, '..', 'Storage'))
+  assert.equal(readConfig(env).storagePath, path.resolve(import.meta.dirname, '..', 'Storage'))
   assert.equal(readConfig({ ...env, STORAGE_PATH: 'fixture-storage' }).storagePath,
-    path.resolve(__dirname, '..', 'fixture-storage'))
+    path.resolve(import.meta.dirname, '..', 'fixture-storage'))
   const render = readConfig({ ...env, HOST: '0.0.0.0', PORT: '10000' })
   assert.equal(render.host, '0.0.0.0')
   assert.equal(render.port, 10000)

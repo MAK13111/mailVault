@@ -1,6 +1,11 @@
-const path = require('node:path')
-const { fork } = require('node:child_process')
-const { Buffer } = require('node:buffer')
+import path from 'node:path'
+import { fork } from 'node:child_process'
+import { Buffer } from 'node:buffer'
+import fs from 'node:fs/promises'
+import { isEntrypoint } from '../../utils/entrypoint.js'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
 
 const missingReader = 'Reader unavailable. Run npm run setup:extract.'
 
@@ -10,7 +15,7 @@ function length(text) {
 
 async function openPdf(file) {
   const { PDFParse } = require('pdf-parse')
-  return new PDFParse({ data: await require('node:fs/promises').readFile(file) })
+  return new PDFParse({ data: await fs.readFile(file) })
 }
 
 async function readPdf(file) {
@@ -26,7 +31,7 @@ async function readPdf(file) {
 async function openOcr(file) {
   const { createWorker } = require('tesseract.js')
   const langPath = path.join(path.dirname(require.resolve('@tesseract.js-data/eng')), '4.0.0_best_int')
-  await require('node:fs/promises').access(path.join(langPath, 'eng.traineddata.gz'))
+  await fs.access(path.join(langPath, 'eng.traineddata.gz'))
   const parser = await openPdf(file)
   let worker
   try {
@@ -104,7 +109,7 @@ function reason(error) {
 function runReader(input) {
   return new Promise((resolve, reject) => {
     // A crash in a native PDF library must leave the API and extraction queue running.
-    const child = fork(__filename, [], { execArgv: [], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] })
+    const child = fork(import.meta.filename, [], { execArgv: [], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] })
     let response
     child.once('message', result => { response = result })
     child.once('error', reject)
@@ -116,7 +121,7 @@ function runReader(input) {
   })
 }
 
-if (require.main === module && process.send) {
+if (isEntrypoint(import.meta.url) && process.send) {
   process.once('message', async input => {
     let response
     try {
@@ -127,5 +132,4 @@ if (require.main === module && process.send) {
     if (process.connected) process.send(response, () => process.disconnect())
   })
 }
-
-module.exports = { extract, reason, runReader, missingReader }
+export { extract, reason, runReader, missingReader }

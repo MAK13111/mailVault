@@ -1,8 +1,8 @@
-const MailAccount = require('../mailbox/mail-account.model')
-const AiRequest = require('../brainer/ai-request.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { mailStats } = require('../category/category.service')
-const { previousCalendarMonth } = require('../../utils/dates')
+import MailAccount from '../mailbox/mail-account.model.js'
+import AiRequest from '../brainer/ai-request.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { mailStats } from '../category/category.service.js'
+import { previousCalendarMonth } from '../../utils/dates.js'
 
 const day = 86400000
 
@@ -32,5 +32,4 @@ async function aiStatus(config, statuses, now = config.now?.() ?? new Date(), ru
   const pauseReason = !config.aiEnabled ? 'AI_DISABLED' : config.aiHold || (usedToday >= dailyLimit ? 'DAILY_LIMIT' : reason ?? null)
   return { enabled: Boolean(config.aiEnabled), ...progress, usedToday, dailyLimit, pauseReason, ...(run && { scoreRun: run }) }
 }
-
-module.exports = { aiStatus, scoringRun, statusScope }
+export { aiStatus, scoringRun, statusScope }

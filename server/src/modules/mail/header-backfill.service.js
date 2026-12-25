@@ -1,7 +1,7 @@
-const Email = require('./email.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { createClient, openFolder } = require('../mailbox/mailbox-imap')
-const { bulkHeaderNames, bulkHeaderFields } = require('./bulk-headers')
+import Email from './email.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { createClient, openFolder } from '../mailbox/mailbox-imap.js'
+import { bulkHeaderNames, bulkHeaderFields } from './bulk-headers.js'
 
 const batchSize = 50
 const query = { uid: true, headers: bulkHeaderNames }
@@ -94,5 +94,4 @@ async function backfillHeaders(config, connect = createClient) {
     client.close()
   }
 }
-
-module.exports = { backfillHeaders, matchBatch }
+export { backfillHeaders, matchBatch }

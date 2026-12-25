@@ -1,18 +1,20 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { once } = require('node:events')
-const { Readable } = require('node:stream')
-const { Buffer } = require('node:buffer')
-const fs = require('node:fs/promises')
-const os = require('node:os')
-const path = require('node:path')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { createApp } = require('../server')
-const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
-const { prepareStorage, filePath } = require('../src/modules/attachment/storage.service')
-const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../src/config/models')
-const { cleanup } = require('../cleanup')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { Readable } from 'node:stream'
+import { Buffer } from 'node:buffer'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { createApp } from '../server.js'
+import { createQueue } from '../src/modules/attachment/extraction-queue.service.js'
+import { prepareStorage, filePath } from '../src/modules/attachment/storage.service.js'
+import { MailAccount, Email, Attachment, ExtractedContent, SyncJob } from '../src/config/models.js'
+import { cleanup } from '../cleanup.js'
+
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('mail library, raw files, retries and confirmed local cleanup', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

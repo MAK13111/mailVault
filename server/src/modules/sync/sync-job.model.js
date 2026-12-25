@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const required = type => ({ type, required: true })
 const ref = name => ({ ...required(Schema.Types.ObjectId), ref: name })
@@ -17,4 +19,4 @@ const job = new Schema({
 job.index({ runId: 1 })
 job.index({ accountId: 1, status: 1 })
 
-module.exports = model('SyncJob', job, 'sync_jobs')
+export default model('SyncJob', job, 'sync_jobs')

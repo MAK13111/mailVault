@@ -1,4 +1,4 @@
-const { categorized, correctCategory } = require('./category.service')
+import { categorized, correctCategory } from './category.service.js'
 
 function categoryController(config) {
   return {
@@ -6,5 +6,4 @@ function categoryController(config) {
     async correct(req, res) { res.json(await correctCategory(config, req.params.id, req.body)) },
   }
 }
-
-module.exports = { categoryController }
+export { categoryController }

@@ -1,4 +1,5 @@
-if (require.main === module) void require('./src/server').startServer()
+import { isEntrypoint } from './src/utils/entrypoint.js'
 
-module.exports = require('./src/app')
+export { createApp } from './src/app.js'
 
+if (isEntrypoint(import.meta.url)) void import('./src/server.js').then(({ startServer }) => startServer())

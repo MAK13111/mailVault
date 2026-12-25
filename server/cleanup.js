@@ -1,8 +1,10 @@
-const path = require('node:path')
-const fs = require('node:fs/promises')
-const readline = require('node:readline/promises')
-const mongoose = require('mongoose')
-const models = require('./src/config/models')
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import readline from 'node:readline/promises'
+import mongoose from 'mongoose'
+import models from './src/config/models.js'
+import dotenv from 'dotenv'
+import { isEntrypoint } from './src/utils/entrypoint.js'
 
 async function storageEntries(root) {
   const files = []
@@ -42,9 +44,9 @@ async function cleanup(root, confirm) {
 }
 
 async function main() {
-  require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })
+  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
   if (!process.stdin.isTTY || !process.env.MONGODB_URI) throw new Error('Interactive terminal and database required')
-  const root = path.resolve(__dirname, process.env.STORAGE_PATH || 'Storage')
+  const root = path.resolve(import.meta.dirname, process.env.STORAGE_PATH || 'Storage')
   await mongoose.connect(process.env.MONGODB_URI, { tls: true, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 10000 })
   const terminal = readline.createInterface({ input: process.stdin, output: process.stdout })
   try {
@@ -60,9 +62,8 @@ async function main() {
   }
 }
 
-if (require.main === module) main().catch(() => {
+if (isEntrypoint(import.meta.url)) main().catch(() => {
   console.error('Cleanup could not finish. Check the database, storage path and file permissions.')
   process.exitCode = 1
 })
-
-module.exports = { cleanup }
+export { cleanup }

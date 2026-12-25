@@ -1,9 +1,9 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { Buffer } = require('node:buffer')
-const { bulkHeaderFields } = require('../src/modules/mail/bulk-headers')
-const { matchBatch, backfillHeaders } = require('../src/modules/mail/header-backfill.service')
-const { Email, MailAccount } = require('../src/config/models')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import { bulkHeaderFields } from '../src/modules/mail/bulk-headers.js'
+import { matchBatch, backfillHeaders } from '../src/modules/mail/header-backfill.service.js'
+import { Email, MailAccount } from '../src/config/models.js'
 
 const headerNames = ['list-unsubscribe', 'list-id', 'precedence', 'auto-submitted']
 

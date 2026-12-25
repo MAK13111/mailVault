@@ -1,3 +1,7 @@
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+
 function imapOptions(config) {
   return {
     host: config.imapHost, port: config.imapPort, secure: true,
@@ -68,5 +72,4 @@ async function openFolder(client, folder) {
   if (!box.readOnly || !box.uidValidity) throw new Error('Invalid read-only mailbox')
   return String(box.uidValidity)
 }
-
-module.exports = { imapOptions, loginError, verifyLogin, createClient, resolveSentFolder, openFolder }
+export { imapOptions, loginError, verifyLogin, createClient, resolveSentFolder, openFolder }

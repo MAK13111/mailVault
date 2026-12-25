@@ -15,5 +15,4 @@ const RANK_PROMPT = [
   'Use only supplied skills, projects, experience, and other job-related evidence. Do not infer personal or protected attributes.',
   'Return JSON with a ranking array ordered strongest first. Each item has the supplied candidate id, an integer fit score from 1 to 100, and a reason of at most 300 characters naming evidence or gaps. Omit candidates with no meaningful match.',
 ].join(' ')
-
-module.exports = { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION }
+export { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION }

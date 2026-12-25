@@ -1,4 +1,4 @@
-const mongoose = require('mongoose')
+import mongoose from 'mongoose'
 
 const retired = {
   mail_accounts: ['aiTrial', 'aiReanalysis'],
@@ -30,5 +30,4 @@ async function pruneAiSchema(apply) {
   if (apply && obsolete) await candidates.dropIndex(obsolete.name)
   return { applied: apply, documentsWithRetiredFields: counts, oldRatingIndexPresent: Boolean(obsolete) }
 }
-
-module.exports = { pruneAiSchema }
+export { pruneAiSchema }

@@ -1,12 +1,12 @@
-const { createHash } = require('node:crypto')
-const { setInterval, clearInterval } = require('node:timers')
-const { setTimeout: sleep } = require('node:timers/promises')
-const AiRequest = require('./ai-request.model')
-const { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } = require('../../../utils/brainer/prompts')
-const { resumeInput } = require('./mask')
-const { parseResume, parseRanking } = require('./resume-output')
-const { isFreeModel, selectModels } = require('./select-model')
-const { createOpenRouter, failure } = require('./openrouter')
+import { createHash } from 'node:crypto'
+import { setInterval, clearInterval } from 'node:timers'
+import { setTimeout as sleep } from 'node:timers/promises'
+import AiRequest from './ai-request.model.js'
+import { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } from '../../../utils/brainer/prompts.js'
+import { resumeInput } from './mask.js'
+import { parseResume, parseRanking } from './resume-output.js'
+import { isFreeModel, selectModels } from './select-model.js'
+import { createOpenRouter, failure } from './openrouter.js'
 
 const tasks = new Map([
   ['analyze_resume_document', { prompt: RESUME_PROMPT, version: RESUME_VERSION, input: resumeInput, parse: parseResume }],
@@ -160,5 +160,4 @@ function createBrainer(config, {
 
   return { start, stop, refresh, run, pauseReason }
 }
-
-module.exports = { createBrainer }
+export { createBrainer }

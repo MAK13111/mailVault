@@ -1,7 +1,9 @@
-const { Router } = require('express')
-const { syncHandlers } = require('./sync.controller')
+import express from 'express'
+import { syncHandlers } from './sync.controller.js'
 
-module.exports = function syncRoutes(config, sync) {
+const { Router } = express
+
+export default function syncRoutes(config, sync) {
   const router = Router()
   const handlers = syncHandlers(config, sync)
   router.post('/', handlers.start)

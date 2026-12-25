@@ -1,15 +1,17 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const fs = require('node:fs/promises')
-const path = require('node:path')
-const os = require('node:os')
-const { once } = require('node:events')
-const { setTimeout: wait } = require('node:timers/promises')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { createApp } = require('../server')
-const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../src/config/models')
-const { kolkataDate, parseRange } = require('../src/utils/dates')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import os from 'node:os'
+import { once } from 'node:events'
+import { setTimeout as wait } from 'node:timers/promises'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { createApp } from '../server.js'
+import { MailAccount, Email, Attachment, ExtractedContent, SyncJob } from '../src/config/models.js'
+import { kolkataDate, parseRange } from '../src/utils/dates.js'
+
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('F0 MailVault UI API', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
@@ -80,7 +82,7 @@ test('F0 MailVault UI API', { timeout: 120000 }, async t => {
   for (const [hash, ext] of [['a', 'pdf'], ['b', 'docx'], ['c', 'pdf'], ['d', 'doc']]) {
     const dir = path.join(storagePath, key(hash))
     await fs.mkdir(dir)
-    await fs.copyFile(path.join(__dirname, 'fixtures', ext === 'docx' ? 'sample.docx' : 'mixed.pdf'), path.join(dir, 'file.' + ext))
+    await fs.copyFile(path.join(import.meta.dirname, 'fixtures', ext === 'docx' ? 'sample.docx' : 'mixed.pdf'), path.join(dir, 'file.' + ext))
     await fs.writeFile(path.join(dir, 'metadata.json'), JSON.stringify({ fileId: key(hash), sha256: hash.repeat(64) }))
   }
   const part = (mail, id, hash, extra) => ({

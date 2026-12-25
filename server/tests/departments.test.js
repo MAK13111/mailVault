@@ -1,9 +1,9 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { once } = require('node:events')
-const { Department, Candidate, MailAnalysis } = require('../src/config/models')
-const { createApp } = require('../server')
-const { seedDepartments } = require('../src/modules/department/department.service')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { Department, Candidate, MailAnalysis } from '../src/config/models.js'
+import { createApp } from '../server.js'
+import { seedDepartments } from '../src/modules/department/department.service.js'
 
 test('seed the three Phase 2 departments once without replacing existing skills', async t => {
   let operations

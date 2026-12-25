@@ -1,11 +1,15 @@
-const fs = require('node:fs/promises')
-const path = require('node:path')
-const { createHash } = require('node:crypto')
-const { dependencies } = require('./package.json')
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import packageData from './package.json' with { type: 'json' }
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { dependencies } = packageData
 
 async function sourceFiles(directory) {
   const files = []
-  const entries = await fs.readdir(path.join(__dirname, directory), { withFileTypes: true })
+  const entries = await fs.readdir(path.join(import.meta.dirname, directory), { withFileTypes: true })
   for (const entry of entries) {
     const name = path.join(directory, entry.name)
     if (entry.isDirectory()) files.push(...await sourceFiles(name))
@@ -24,7 +28,7 @@ async function build() {
       throw new Error('Missing pinned dependency: ' + name)
     }
   }
-  const target = path.join(__dirname, 'dist', revision)
+  const target = path.join(import.meta.dirname, 'dist', revision)
   await fs.mkdir(path.dirname(target), { recursive: true })
   await fs.mkdir(target)
   const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js',
@@ -32,7 +36,7 @@ async function build() {
   files.push(...await sourceFiles('src'))
   const hashes = {}
   for (const name of files) {
-    const source = path.join(__dirname, name)
+    const source = path.join(import.meta.dirname, name)
     if (!(await fs.lstat(source)).isFile()) throw new Error('Expected regular file')
     const destination = path.join(target, name)
     await fs.mkdir(path.dirname(destination), { recursive: true })

@@ -1,5 +1,5 @@
-const mongoose = require('mongoose')
-const models = require('./models')
+import mongoose from 'mongoose'
+import models from './models.js'
 
 async function connectDatabase(uri, timeout = 10000) {
   try {
@@ -23,5 +23,4 @@ async function connectDatabase(uri, timeout = 10000) {
     throw new Error('DB_UNAVAILABLE')
   }
 }
-
-module.exports = { connectDatabase }
+export { connectDatabase }

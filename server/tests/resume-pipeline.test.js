@@ -1,21 +1,23 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const mongoose = require('mongoose')
-const { once } = require('node:events')
-const { createApp } = require('../server')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { Email, Attachment, ExtractedContent, MailAccount, Candidate, MailAnalysis, AiRequest, ResumeDocument } = require('../src/config/models')
-const { createResumeQueue } = require('../src/modules/resume/resume-queue.service')
-const { createBrainer } = require('../src/modules/brainer/brainer.service')
-const { resetLegacyAi } = require('../src/modules/resume/reset-legacy-ai.service')
-const { pruneAiSchema } = require('../src/modules/resume/prune-ai-schema.service')
-const { currentAndPreviousCalendarMonth, previousCalendarMonth } = require('../src/utils/dates')
-const { resumePriority, refreshLowResumePriorities } = require('../src/modules/candidate/candidate-priority.service')
-const { isResume } = require('../src/modules/resume/resume-screen')
-const { parseResume, parseRanking } = require('../src/modules/brainer/resume-output')
-const { candidates, rankCandidates } = require('../src/modules/candidate/candidate.service')
-const { analysisStats } = require('../src/modules/dashboard/dashboard-analysis.service')
-const { RESUME_VERSION } = require('../utils/brainer/prompts')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import { once } from 'node:events'
+import { createApp } from '../server.js'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { Email, Attachment, ExtractedContent, MailAccount, Candidate, MailAnalysis, AiRequest, ResumeDocument } from '../src/config/models.js'
+import { createResumeQueue } from '../src/modules/resume/resume-queue.service.js'
+import { createBrainer } from '../src/modules/brainer/brainer.service.js'
+import { resetLegacyAi } from '../src/modules/resume/reset-legacy-ai.service.js'
+import { pruneAiSchema } from '../src/modules/resume/prune-ai-schema.service.js'
+import { currentAndPreviousCalendarMonth, previousCalendarMonth } from '../src/utils/dates.js'
+import { resumePriority, refreshLowResumePriorities } from '../src/modules/candidate/candidate-priority.service.js'
+import { isResume } from '../src/modules/resume/resume-screen.js'
+import { parseResume, parseRanking } from '../src/modules/brainer/resume-output.js'
+import { candidates, rankCandidates } from '../src/modules/candidate/candidate.service.js'
+import { analysisStats } from '../src/modules/dashboard/dashboard-analysis.service.js'
+import { RESUME_VERSION } from '../utils/brainer/prompts.js'
+
+const { MongoMemoryServer } = mongoMemoryServer
 
 const resume = 'Jane Fixture\nProfessional Experience\nCommissioned industrial automation systems. Education\nDiploma in Engineering. Technical Skills\nPLC and controls.'
 const now = () => new Date('2026-01-07T10:00:00Z')

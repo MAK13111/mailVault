@@ -1,8 +1,12 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const models = require('../src/config/models')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import models from '../src/config/models.js'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('MongoDB enforces identity and permits shared file references', async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
@@ -33,7 +37,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
   await ExtractedContent.create(content)
   await assert.rejects(ExtractedContent.create(content), duplicate)
 
-  const { seedDepartments } = require('../src/modules/department/department.service')
+  const { seedDepartments } = require('../src/modules/department/department.service.js')
   const { Department, MailAnalysis, Candidate } = models
   await seedDepartments()
   assert.equal(await Department.countDocuments(), 3)
@@ -50,7 +54,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
   await Candidate.create({ sourceKey: 'file_1#2', emailIds: [first.id] })
   await assert.rejects(Candidate.create({ sourceKey: 'file_1' }), duplicate)
 
-  const { purgeRawResponses } = require('../src/modules/brainer/ai-retention.service')
+  const { purgeRawResponses } = require('../src/modules/brainer/ai-retention.service.js')
   const request = {
     task: 'rank_resumes', emailId: first.id, modelId: 'fixture:free', promptVersion: '1',
     inputHash: 'fixture', attempt: 1, status: 'success', output: { category: 'others' }, rawResponse: 'fixture',
@@ -70,7 +74,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
 
 test('failed login leaves every MongoDB collection unchanged', async t => {
   const { once } = require('node:events')
-  const { createApp } = require('../server')
+  const { createApp } = require('../server.js')
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
   t.after(async () => {
     await mongoose.disconnect()
@@ -94,7 +98,7 @@ test('failed login leaves every MongoDB collection unchanged', async t => {
 })
 
 test('Brainer persists a fake OpenRouter response and reuses validated output', async t => {
-  const { createBrainer } = require('../src/modules/brainer/brainer.service')
+  const { createBrainer } = require('../src/modules/brainer/brainer.service.js')
   const { AiRequest } = models
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
   t.after(async () => { await mongoose.disconnect(); await db.stop() })

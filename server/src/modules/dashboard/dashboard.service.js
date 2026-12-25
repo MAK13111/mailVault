@@ -1,8 +1,8 @@
-const Email = require('../mail/email.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { kolkataDate } = require('../../utils/dates')
-const { storagePath } = require('../attachment/storage.service')
-const { analysisStats } = require('./dashboard-analysis.service')
+import Email from '../mail/email.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { kolkataDate } from '../../utils/dates.js'
+import { storagePath } from '../attachment/storage.service.js'
+import { analysisStats } from './dashboard-analysis.service.js'
 
 function week(now) {
   return Array.from({ length: 7 }, (_, index) => ({
@@ -86,5 +86,4 @@ async function stats(config, now = new Date()) {
   result.analysis = await analysisStats(config, account, now)
   return result
 }
-
-module.exports = { stats }
+export { stats }

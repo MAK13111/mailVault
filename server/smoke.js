@@ -1,9 +1,10 @@
-const path = require('node:path')
-const assert = require('node:assert/strict')
-const { setTimeout: wait } = require('node:timers/promises')
-const { readConfig } = require('./src/config/env')
-const { createClient, openFolder, resolveSentFolder } = require('./src/modules/mailbox/mailbox-imap')
-const { parseRange, searchRange, inRange } = require('./src/utils/dates')
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import { setTimeout as wait } from 'node:timers/promises'
+import { readConfig } from './src/config/env.js'
+import { createClient, openFolder, resolveSentFolder } from './src/modules/mailbox/mailbox-imap.js'
+import { parseRange, searchRange, inRange } from './src/utils/dates.js'
+import dotenv from 'dotenv'
 
 async function flags(config, range) {
   const client = createClient(config)
@@ -28,7 +29,7 @@ async function flags(config, range) {
 }
 
 async function smoke() {
-  require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })
+  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
   const day = process.argv[2]
   const dates = { from: day, to: day }
   const range = parseRange(dates)

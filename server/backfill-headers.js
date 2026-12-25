@@ -1,12 +1,13 @@
-const path = require('node:path')
-const mongoose = require('mongoose')
-const { readConfig } = require('./src/config/env')
-const { connectDatabase } = require('./src/config/db')
-const { backfillHeaders } = require('./src/modules/mail/header-backfill.service')
-const { loginError } = require('./src/modules/mailbox/mailbox-imap')
+import path from 'node:path'
+import mongoose from 'mongoose'
+import { readConfig } from './src/config/env.js'
+import { connectDatabase } from './src/config/db.js'
+import { backfillHeaders } from './src/modules/mail/header-backfill.service.js'
+import { loginError } from './src/modules/mailbox/mailbox-imap.js'
+import dotenv from 'dotenv'
 
 async function main() {
-  require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })
+  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
   try {
     const config = readConfig(process.env)
     await connectDatabase(config.mongoUri)

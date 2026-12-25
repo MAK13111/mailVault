@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const schema = new Schema({
   name: { type: String, trim: true, required: true },
@@ -11,4 +13,4 @@ const schema = new Schema({
 
 schema.index({ name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } })
 
-module.exports = model('Department', schema, 'departments')
+export default model('Department', schema, 'departments')

@@ -1,4 +1,4 @@
-const Candidate = require('./candidate.model')
+import Candidate from './candidate.model.js'
 
 const worthALookMinimum = 50
 
@@ -13,5 +13,4 @@ function refreshLowResumePriorities() {
     'resumeProfile.overallScore': { $lt: worthALookMinimum },
   }, { $set: { priority: 'low' } })
 }
-
-module.exports = { resumePriority, refreshLowResumePriorities }
+export { resumePriority, refreshLowResumePriorities }

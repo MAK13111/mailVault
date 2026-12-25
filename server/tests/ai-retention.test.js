@@ -1,7 +1,7 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const { AiRequest } = require('../src/config/models')
-const { purgeRawResponses } = require('../src/modules/brainer/ai-retention.service')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { AiRequest } from '../src/config/models.js'
+import { purgeRawResponses } from '../src/modules/brainer/ai-retention.service.js'
 
 test('only raw responses older than 30 days are unset', async t => {
   const records = [

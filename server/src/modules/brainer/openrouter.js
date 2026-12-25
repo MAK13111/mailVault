@@ -1,4 +1,4 @@
-const { isFreeModel } = require('./select-model')
+import { isFreeModel } from './select-model.js'
 
 function failure(code) {
   return Object.assign(new Error(code), { code })
@@ -61,5 +61,4 @@ function createOpenRouter(apiKey, fetcher = fetch) {
     },
   }
 }
-
-module.exports = { createOpenRouter, failure }
+export { createOpenRouter, failure }

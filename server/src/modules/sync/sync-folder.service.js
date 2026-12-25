@@ -1,12 +1,12 @@
-const Email = require('../mail/email.model')
-const Attachment = require('../attachment/attachment.model')
-const SyncJob = require('./sync-job.model')
-const { bulkHeaderNames, bulkHeaderFields } = require('../mail/bulk-headers')
-const { searchRange, inRange } = require('../../utils/dates')
-const { openFolder, resolveSentFolder } = require('../mailbox/mailbox-imap')
-const { fields, readBody } = require('../mail/mail-parser')
-const { parts } = require('../../utils/document-info')
-const { missingFiles, saveAttachments, repair, fatal } = require('../attachment/attachment-download.service')
+import Email from '../mail/email.model.js'
+import Attachment from '../attachment/attachment.model.js'
+import SyncJob from './sync-job.model.js'
+import { bulkHeaderNames, bulkHeaderFields } from '../mail/bulk-headers.js'
+import { searchRange, inRange } from '../../utils/dates.js'
+import { openFolder, resolveSentFolder } from '../mailbox/mailbox-imap.js'
+import { fields, readBody } from '../mail/mail-parser.js'
+import { parts } from '../../utils/document-info.js'
+import { missingFiles, saveAttachments, repair, fatal } from '../attachment/attachment-download.service.js'
 
 async function candidates(client, job, identity, root) {
   const uids = await client.search(searchRange(job), { uid: true })
@@ -118,5 +118,4 @@ async function syncFolder(client, job, config) {
   }
   await SyncJob.updateOne({ _id: job._id }, { status: 'completed', finishedAt: new Date() })
 }
-
-module.exports = { syncFolder }
+export { syncFolder }

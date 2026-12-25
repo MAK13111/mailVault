@@ -11,5 +11,4 @@ function isResume(text) {
   const count = evidence.filter(pattern => pattern.test(text)).length
   return (/\b(?:curriculum vitae|resume|résumé)\b/i.test(text) && count >= 1) || count >= 3
 }
-
-module.exports = { isResume }
+export { isResume }

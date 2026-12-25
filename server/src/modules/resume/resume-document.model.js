@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const schema = new Schema({
   accountId: { type: Schema.Types.ObjectId, ref: 'MailAccount', required: true },
@@ -11,4 +13,4 @@ const schema = new Schema({
 })
 
 schema.index({ accountId: 1, fileId: 1 }, { unique: true })
-module.exports = model('ResumeDocument', schema, 'resume_documents')
+export default model('ResumeDocument', schema, 'resume_documents')

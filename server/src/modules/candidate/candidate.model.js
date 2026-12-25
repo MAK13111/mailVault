@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const score = { type: Number, required: true, min: 1, max: 100, validate: Number.isInteger }
 const section = new Schema({
@@ -41,4 +43,4 @@ schema.index({ sourceKey: 1 }, { unique: true })
 schema.index({ departmentId: 1, 'resumeProfile.overallScore': -1 })
 schema.index({ priority: 1 })
 
-module.exports = model('Candidate', schema, 'candidates')
+export default model('Candidate', schema, 'candidates')

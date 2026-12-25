@@ -1,4 +1,4 @@
-const { listDepartments, saveDepartment } = require('./department.service')
+import { listDepartments, saveDepartment } from './department.service.js'
 
 async function list(_req, res) {
   res.json(await listDepartments())
@@ -11,5 +11,4 @@ async function create(req, res) {
 async function update(req, res) {
   res.json(await saveDepartment(req.validated.body, req.params.id))
 }
-
-module.exports = { list, create, update }
+export { list, create, update }

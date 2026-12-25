@@ -1,4 +1,4 @@
-const { emails, email } = require('./mail.service')
+import { emails, email } from './mail.service.js'
 
 function mailController(config, attachmentRecords) {
   return {
@@ -6,5 +6,4 @@ function mailController(config, attachmentRecords) {
     async detail(req, res) { res.json(await email(config, req.params.id, attachmentRecords)) },
   }
 }
-
-module.exports = { mailController }
+export { mailController }

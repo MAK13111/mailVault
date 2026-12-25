@@ -3,5 +3,4 @@ const roles = {
   software: 'Software Developer',
   mern: 'Full Stack MERN',
 }
-
-module.exports = { roles }
+export { roles }

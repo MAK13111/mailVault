@@ -1,16 +1,18 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const mongoose = require('mongoose')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { Readable } = require('node:stream')
-const { Buffer } = require('node:buffer')
-const fs = require('node:fs/promises')
-const os = require('node:os')
-const path = require('node:path')
-const { Email, Attachment, SyncJob } = require('../src/config/models')
-const { syncController } = require('../src/modules/sync/sync.service')
-const { prepareStorage, filePath } = require('../src/modules/attachment/storage.service')
-const { setTimeout: wait } = require('node:timers/promises')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import mongoMemoryServer from 'mongodb-memory-server-core'
+import { Readable } from 'node:stream'
+import { Buffer } from 'node:buffer'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { Email, Attachment, SyncJob } from '../src/config/models.js'
+import { syncController } from '../src/modules/sync/sync.service.js'
+import { prepareStorage, filePath } from '../src/modules/attachment/storage.service.js'
+import { setTimeout as wait } from 'node:timers/promises'
+
+const { MongoMemoryServer } = mongoMemoryServer
 
 test('sync stores unique files, retries partial downloads, repairs missing bytes and pauses on disk full', async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

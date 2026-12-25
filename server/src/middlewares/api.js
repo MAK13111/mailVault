@@ -1,5 +1,5 @@
-const mongoose = require('mongoose')
-const { connectionErrors: errors } = require('../constants/connection-errors')
+import mongoose from 'mongoose'
+import { connectionErrors as errors } from '../constants/connection-errors.js'
 
 const messages = {
   ...errors,
@@ -48,5 +48,4 @@ function pageOf(query, allowed = ['page']) {
   }
   return Number(page)
 }
-
-module.exports = { fail, sendError, handleError, validId, pageOf }
+export { fail, sendError, handleError, validId, pageOf }

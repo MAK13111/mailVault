@@ -1,4 +1,4 @@
-const { fail } = require('../middlewares/api')
+import { fail } from '../middlewares/api.js'
 
 function option(value, valid) {
   if (value === undefined || value === 'all') return
@@ -18,5 +18,4 @@ async function pageResults(model, stages, order, page, format) {
   } }])
   return { page, total: result?.count[0]?.total || 0, items: (result?.items || []).map(format) }
 }
-
-module.exports = { option, checkBody, pageResults }
+export { option, checkBody, pageResults }

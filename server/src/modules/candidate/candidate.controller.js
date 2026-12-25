@@ -1,4 +1,4 @@
-const { candidates, editCandidate, rankCandidates } = require('./candidate.service')
+import { candidates, editCandidate, rankCandidates } from './candidate.service.js'
 
 function candidateController(config) {
   return {
@@ -7,5 +7,4 @@ function candidateController(config) {
     async rank(req, res) { res.json(await rankCandidates(config, req.body)) },
   }
 }
-
-module.exports = { candidateController }
+export { candidateController }

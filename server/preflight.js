@@ -1,14 +1,18 @@
-const path = require('node:path')
-const fs = require('node:fs/promises')
-const { createHash } = require('node:crypto')
-const { readConfig } = require('./src/config/env')
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readConfig } from './src/config/env.js'
+import dotenv from 'dotenv'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
 
 async function preflight() {
-  require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })
-  if (require('node:fs').existsSync(path.join(__dirname, 'release.json'))) {
+  dotenv.config({ path: path.join(import.meta.dirname, '.env'), quiet: true })
+  if (require('node:fs').existsSync(path.join(import.meta.dirname, 'release.json'))) {
     const { revision, hashes } = require('./release.json')
     for (const [name, expected] of Object.entries(hashes)) {
-      const bytes = await fs.readFile(path.join(__dirname, name))
+      const bytes = await fs.readFile(path.join(import.meta.dirname, name))
       if (createHash('sha256').update(bytes).digest('hex') !== expected) {
         throw Object.assign(new Error(), { code: 'BAD_RELEASE' })
       }

@@ -1,5 +1,6 @@
-const { setInterval, clearInterval } = require('node:timers')
-const AiRequest = require('./ai-request.model')
+import { setInterval, clearInterval } from 'node:timers'
+import AiRequest from './ai-request.model.js'
+
 const day = 24 * 60 * 60 * 1000
 
 function purgeRawResponses(now = new Date()) {
@@ -23,5 +24,4 @@ async function startAiRetention() {
   timer.unref()
   return () => clearInterval(timer)
 }
-
-module.exports = { purgeRawResponses, startAiRetention }
+export { purgeRawResponses, startAiRetention }

@@ -5,5 +5,4 @@ const connectionErrors = {
   CONNECTION_LIMIT: [429, 'IMAP connection limit reached'],
   INTERNAL: [500, 'Unable to verify mail connection']
 }
-
-module.exports = { connectionErrors }
+export { connectionErrors }

@@ -1,8 +1,8 @@
-const Email = require('./email.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../middlewares/api')
-const { parseRange } = require('../../utils/dates')
-const { publicRecord } = require('../../utils/public-record')
+import Email from './email.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { fail, pageOf } from '../../middlewares/api.js'
+import { parseRange } from '../../utils/dates.js'
+import { publicRecord } from '../../utils/public-record.js'
 
 function publicMail(mail) {
   const record = publicRecord(mail)
@@ -69,5 +69,4 @@ async function email(config, id, attachmentRecords) {
   const parts = await attachmentRecords.listParts(mail._id)
   return { ...publicMail(mail), references: mail.references ?? [], wasUnread: mail.wasUnread ?? null, attachments: parts.map(publicRecord) }
 }
-
-module.exports = { emails, email }
+export { emails, email }

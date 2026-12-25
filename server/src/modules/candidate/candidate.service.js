@@ -1,13 +1,15 @@
-const { Types } = require('mongoose')
-const Candidate = require('./candidate.model')
-const Department = require('../department/department.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { matchMails } = require('../category/category.service')
-const { mask } = require('../brainer/mask')
-const { fail, pageOf } = require('../../middlewares/api')
-const { parseRange, currentAndPreviousCalendarMonth } = require('../../utils/dates')
-const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
-const { option, checkBody, pageResults } = require('../../utils/analysis-input')
+import mongoose from 'mongoose'
+import Candidate from './candidate.model.js'
+import Department from '../department/department.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { matchMails } from '../category/category.service.js'
+import { mask } from '../brainer/mask.js'
+import { fail, pageOf } from '../../middlewares/api.js'
+import { parseRange, currentAndPreviousCalendarMonth } from '../../utils/dates.js'
+import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
+import { option, checkBody, pageResults } from '../../utils/analysis-input.js'
+
+const { Types } = mongoose
 
 const priorities = ['view_first', 'worth_a_look', 'low', 'not_rated']
 const workModes = ['onsite', 'hybrid', 'remote', 'not_stated']
@@ -142,5 +144,4 @@ async function rankCandidates(config, body) {
   }
   return { ranking: result.output.ranking.map(row => ({ ...row, name: people.get(row.id) ?? null })) }
 }
-
-module.exports = { candidates, editCandidate, rankCandidates, visibleCandidates, withDepartment, priorities }
+export { candidates, editCandidate, rankCandidates, visibleCandidates, withDepartment, priorities }

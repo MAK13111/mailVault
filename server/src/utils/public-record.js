@@ -4,5 +4,4 @@ function publicRecord(record) {
   delete fields.__v
   return { id: String(_id), ...fields }
 }
-
-module.exports = { publicRecord }
+export { publicRecord }

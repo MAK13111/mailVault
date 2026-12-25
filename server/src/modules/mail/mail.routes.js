@@ -1,8 +1,10 @@
-const { Router } = require('express')
-const { validId } = require('../../middlewares/api')
-const { mailController } = require('./mail.controller')
+import express from 'express'
+import { validId } from '../../middlewares/api.js'
+import { mailController } from './mail.controller.js'
 
-module.exports = function mailRoutes(config, attachmentRecords) {
+const { Router } = express
+
+export default function mailRoutes(config, attachmentRecords) {
   const router = Router()
   const { list, detail } = mailController(config, attachmentRecords)
   router.param('id', validId)

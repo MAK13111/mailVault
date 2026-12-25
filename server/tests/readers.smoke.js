@@ -1,10 +1,10 @@
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const { runReader } = require('../src/modules/attachment/extract')
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import { runReader } from '../src/modules/attachment/extract.js'
 
 async function read(name, extension, ocrEnabled) {
-  const file = path.join(__dirname, 'fixtures', name)
+  const file = path.join(import.meta.dirname, 'fixtures', name)
   const response = await runReader({ file, extension, ocrEnabled })
   assert.ifError(response.error ? new Error(response.error) : null)
   return response.result

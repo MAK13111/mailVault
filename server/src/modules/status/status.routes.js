@@ -1,7 +1,9 @@
-const { Router } = require('express')
-const { statusHandler } = require('./status.controller')
+import express from 'express'
+import { statusHandler } from './status.controller.js'
 
-module.exports = function statusRoutes(config, services) {
+const { Router } = express
+
+export default function statusRoutes(config, services) {
   const router = Router()
   router.get('/status', statusHandler(config, services))
   return router

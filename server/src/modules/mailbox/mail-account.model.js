@@ -1,4 +1,6 @@
-const { Schema, model } = require('mongoose')
+import mongoose from 'mongoose'
+
+const { Schema, model } = mongoose
 
 const account = new Schema({
   email: { type: String, required: true, trim: true, lowercase: true },
@@ -12,4 +14,4 @@ const account = new Schema({
 })
 account.index({ email: 1, imapHost: 1, imapPort: 1 }, { unique: true })
 
-module.exports = model('MailAccount', account, 'mail_accounts')
+export default model('MailAccount', account, 'mail_accounts')

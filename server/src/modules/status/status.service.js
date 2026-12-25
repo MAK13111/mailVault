@@ -1,6 +1,6 @@
-const mongoose = require('mongoose')
-const { verifyLogin } = require('../mailbox/mailbox-imap')
-const { isReachable } = require('./connectivity')
+import mongoose from 'mongoose'
+import { verifyLogin } from '../mailbox/mailbox-imap.js'
+import { isReachable } from './connectivity.js'
 
 async function databaseAvailable() {
   const { connection } = mongoose
@@ -20,5 +20,4 @@ async function checkConnection(config, services = checks) {
   if (!await services.databaseAvailable()) return 'DB_UNAVAILABLE'
   return services.verifyLogin(config)
 }
-
-module.exports = { checkConnection }
+export { checkConnection }

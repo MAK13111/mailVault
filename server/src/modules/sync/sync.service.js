@@ -1,13 +1,13 @@
-const { randomUUID } = require('node:crypto')
-const { setTimeout: delay } = require('node:timers/promises')
-const mongoose = require('mongoose')
-const MailAccount = require('../mailbox/mail-account.model')
-const SyncJob = require('./sync-job.model')
-const { checkConnection } = require('../status/status.service')
-const { syncFolder } = require('./sync-folder.service')
-const { mailboxFilter, accountId } = require('../mailbox/mailbox.service')
-const { kolkataDate } = require('../../utils/dates')
-const { createClient, loginError } = require('../mailbox/mailbox-imap')
+import { randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
+import mongoose from 'mongoose'
+import MailAccount from '../mailbox/mail-account.model.js'
+import SyncJob from './sync-job.model.js'
+import { checkConnection } from '../status/status.service.js'
+import { syncFolder } from './sync-folder.service.js'
+import { mailboxFilter, accountId } from '../mailbox/mailbox.service.js'
+import { kolkataDate } from '../../utils/dates.js'
+import { createClient, loginError } from '../mailbox/mailbox-imap.js'
 
 function failureCode(error) {
   if (error.code === 'SENT_FOLDER_UNAVAILABLE') return error.code
@@ -136,5 +136,4 @@ async function paused(config) {
   }
   return { items: Array.from(runs.values()).filter(run => run.status === 'paused') }
 }
-
-module.exports = { syncController, recoverRuns, failureCode, paused }
+export { syncController, recoverRuns, failureCode, paused }

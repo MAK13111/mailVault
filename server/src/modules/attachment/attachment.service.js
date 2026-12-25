@@ -1,12 +1,12 @@
-const fs = require('node:fs/promises')
-const path = require('node:path')
-const Email = require('../mail/email.model')
-const Attachment = require('./attachment.model')
-const ExtractedContent = require('./extracted-content.model')
-const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../middlewares/api')
-const { publicRecord } = require('../../utils/public-record')
-const { filePath, storagePath } = require('./storage.service')
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import Email from '../mail/email.model.js'
+import Attachment from './attachment.model.js'
+import ExtractedContent from './extracted-content.model.js'
+import { accountId } from '../mailbox/mailbox.service.js'
+import { fail, pageOf } from '../../middlewares/api.js'
+import { publicRecord } from '../../utils/public-record.js'
+import { filePath, storagePath } from './storage.service.js'
 
 const mailAttachmentRecords = {
   findDoneParts(emailIds) {
@@ -85,5 +85,4 @@ async function rawFile(config, fileId, res) {
   res.set('X-Content-Type-Options', 'nosniff')
   res.sendFile(file, { cacheControl: false, acceptRanges: false })
 }
-
-module.exports = { attachments, attachment, findPart, checkedPath, rawFile, mailAttachmentRecords }
+export { attachments, attachment, findPart, checkedPath, rawFile, mailAttachmentRecords }

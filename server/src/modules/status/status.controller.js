@@ -1,5 +1,5 @@
-const { checkConnection } = require('./status.service')
-const { connectionErrors } = require('../../constants/connection-errors')
+import { checkConnection } from './status.service.js'
+import { connectionErrors } from '../../constants/connection-errors.js'
 
 function statusHandler(config, services) {
   return async (req, res) => {
@@ -16,5 +16,4 @@ function statusHandler(config, services) {
     return res.status(status).json({ error: { code, message } })
   }
 }
-
-module.exports = { statusHandler }
+export { statusHandler }

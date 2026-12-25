@@ -1,4 +1,4 @@
-const net = require('node:net')
+import net from 'node:net'
 
 function isReachable({ imapHost: host, imapPort: port }, connect = net.createConnection) {
   return new Promise(resolve => {
@@ -12,5 +12,4 @@ function isReachable({ imapHost: host, imapPort: port }, connect = net.createCon
     socket.setTimeout(5000, () => finish(false))
   })
 }
-
-module.exports = { isReachable }
+export { isReachable }

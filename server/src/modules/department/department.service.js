@@ -1,6 +1,6 @@
-const Department = require('./department.model')
-const { roles } = require('./department.constants')
-const { fail } = require('../../middlewares/api')
+import Department from './department.model.js'
+import { roles } from './department.constants.js'
+import { fail } from '../../middlewares/api.js'
 
 const defaults = [
   ['robotics', ['PLC', 'SCADA', 'robotics', 'ROS', 'Arduino', 'sensors']],
@@ -49,5 +49,4 @@ async function saveDepartment(changes, id) {
     throw error
   }
 }
-
-module.exports = { seedDepartments, listDepartments, saveDepartment }
+export { seedDepartments, listDepartments, saveDepartment }

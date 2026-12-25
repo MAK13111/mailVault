@@ -1,9 +1,9 @@
-const AiRequest = require('../brainer/ai-request.model')
-const Candidate = require('../candidate/candidate.model')
-const Email = require('../mail/email.model')
-const MailAccount = require('../mailbox/mail-account.model')
-const MailAnalysis = require('../category/mail-analysis.model')
-const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
+import AiRequest from '../brainer/ai-request.model.js'
+import Candidate from '../candidate/candidate.model.js'
+import Email from '../mail/email.model.js'
+import MailAccount from '../mailbox/mail-account.model.js'
+import MailAnalysis from '../category/mail-analysis.model.js'
+import { RESUME_VERSION } from '../../../utils/brainer/prompts.js'
 
 async function resetLegacyAi(apply) {
   const legacy = { analysisVersion: { $ne: RESUME_VERSION } }
@@ -38,5 +38,4 @@ async function resetLegacyAi(apply) {
   await Email.collection.updateMany({ aiQueuedAt: { $exists: true } }, { $unset: { aiQueuedAt: '' } })
   return { applied: true, ...counts }
 }
-
-module.exports = { resetLegacyAi }
+export { resetLegacyAi }

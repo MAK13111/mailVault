@@ -1,11 +1,11 @@
-const fs = require('node:fs/promises')
-const { createWriteStream, createReadStream } = require('node:fs')
-const { Buffer } = require('node:buffer')
-const { randomUUID, createHash } = require('node:crypto')
-const { pipeline } = require('node:stream/promises')
-const path = require('node:path')
-const yauzl = require('yauzl')
-const { documentTypes: types } = require('../../utils/document-info')
+import fs from 'node:fs/promises'
+import { createWriteStream, createReadStream } from 'node:fs'
+import { Buffer } from 'node:buffer'
+import { randomUUID, createHash } from 'node:crypto'
+import { pipeline } from 'node:stream/promises'
+import path from 'node:path'
+import yauzl from 'yauzl'
+import { documentTypes as types } from '../../utils/document-info.js'
 
 const limit = 25 * 1024 * 1024
 function filePath(root, fileId, extension) {
@@ -146,5 +146,4 @@ function storagePath(part) {
   if (!part?.fileId || !part.extension) return null
   return filePath('Storage', part.fileId, part.extension).split(path.sep).join('/')
 }
-
-module.exports = { storagePath, limit, filePath, prepareStorage, stage, validSignature, stored, publish }
+export { storagePath, limit, filePath, prepareStorage, stage, validSignature, stored, publish }

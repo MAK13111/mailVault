@@ -37,5 +37,4 @@ async function selectModels(router, now) {
     return aScore === bScore ? a.id.localeCompare(b.id) : bScore - aScore
   })
 }
-
-module.exports = { isFreeModel, selectModels }
+export { isFreeModel, selectModels }
