@@ -5,7 +5,7 @@ const libraryRoutes = require('../routes/library')
 const { handleError, sendError } = require('../middleware/api')
 const { syncController } = require('../controllers/sync')
 const statusRoutes = require('./modules/status/status.routes')
-const departmentRoutes = require('../routes/departments')
+const departmentRoutes = require('./modules/department/department.routes')
 const analysisRoutes = require('../routes/analysis')
 
 function createApp(origin, config = {}, services) {

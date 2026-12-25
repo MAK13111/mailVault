@@ -77,7 +77,7 @@ content.index({ fileId: 1 }, { unique: true })
 
 module.exports = {
   AiRequest: require('./AiRequest'),
-  Department: require('./Department'),
+  Department: require('../src/modules/department/department.model'),
   MailAnalysis: require('./MailAnalysis'),
   Candidate: require('./Candidate'),
   ResumeDocument: require('./ResumeDocument'),

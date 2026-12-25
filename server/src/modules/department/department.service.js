@@ -1,6 +1,6 @@
-const { Department } = require('../models')
-const { roles } = require('../utils/department')
-const { fail } = require('../middleware/api')
+const Department = require('./department.model')
+const { roles } = require('./department.constants')
+const { fail } = require('../../../middleware/api')
 
 const defaults = [
   ['robotics', ['PLC', 'SCADA', 'robotics', 'ROS', 'Arduino', 'sensors']],
@@ -25,37 +25,6 @@ async function seedDepartments() {
   })))
 }
 
-function fields(body, creating) {
-  const allowed = ['name', 'description', 'requiredSkills', 'isActive']
-  if (!body || Array.isArray(body) || typeof body !== 'object' || !Object.keys(body).length ||
-      Object.keys(body).some(key => !allowed.includes(key))) throw fail('INVALID_INPUT')
-  const result = { updatedAt: new Date() }
-  if (creating || Object.hasOwn(body, 'name')) {
-    if (typeof body.name !== 'string' || !body.name.trim()) throw fail('INVALID_INPUT', 'A department name is required')
-    result.name = body.name.trim()
-  }
-  if (Object.hasOwn(body, 'description')) {
-    if (typeof body.description !== 'string') throw fail('INVALID_INPUT')
-    result.description = body.description.trim()
-  }
-  if (Object.hasOwn(body, 'requiredSkills')) {
-    if (!Array.isArray(body.requiredSkills) || body.requiredSkills.some(skill => typeof skill !== 'string' || !skill.trim())) {
-      throw fail('INVALID_INPUT', 'Required skills must be a list of non-empty names')
-    }
-    const skills = new Map()
-    for (const value of body.requiredSkills) {
-      const skill = value.trim()
-      if (!skills.has(skill.toLowerCase())) skills.set(skill.toLowerCase(), skill)
-    }
-    result.requiredSkills = [...skills.values()]
-  }
-  if (Object.hasOwn(body, 'isActive')) {
-    if (typeof body.isActive !== 'boolean') throw fail('INVALID_INPUT')
-    result.isActive = body.isActive
-  }
-  return result
-}
-
 function publicDepartment(row) {
   return {
     id: String(row._id), name: row.name, description: row.description,
@@ -68,8 +37,7 @@ async function listDepartments() {
   return { items: rows.map(publicDepartment) }
 }
 
-async function saveDepartment(body, id) {
-  const changes = fields(body, !id)
+async function saveDepartment(changes, id) {
   try {
     const row = id
       ? await Department.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true })

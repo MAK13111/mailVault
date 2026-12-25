@@ -11,7 +11,7 @@ const { startAiRetention } = require('../utils/aiRetention')
 const { createQueue } = require('../utils/extractionQueue')
 const { prepareStorage } = require('../utils/storage')
 const { recoverRuns } = require('../controllers/sync')
-const { seedDepartments } = require('../controllers/departments')
+const { seedDepartments } = require('./modules/department/department.service')
 
 async function start() {
   require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true })

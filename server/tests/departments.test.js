@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { once } = require('node:events')
 const { Department, Candidate, MailAnalysis } = require('../models')
 const { createApp } = require('../server')
-const { seedDepartments } = require('../controllers/departments')
+const { seedDepartments } = require('../src/modules/department/department.service')
 
 test('seed the three Phase 2 departments once without replacing existing skills', async t => {
   let operations
@@ -64,10 +64,16 @@ test('department API lists, adds, edits, rejects duplicates and deactivates', as
 
   assert.deepEqual(await api('GET', '', null, 200), { items: [] })
   await api('POST', '', { name: ' ' }, 400)
+  assert.deepEqual(await api('POST', '', { name: 'Systems', defaultRole: 'mern' }, 400), {
+    error: { code: 'INVALID_INPUT', message: 'Invalid request' },
+  })
+  assert.deepEqual(await api('GET', '', null, 200), { items: [] })
   const added = await api('POST', '', { name: ' Systems ', requiredSkills: [' Python ', 'python', 'SQL'] }, 201)
-  assert.equal(added.name, 'Systems')
-  assert.equal(added.id, id)
-  assert.deepEqual(added.requiredSkills, ['Python', 'SQL'])
+  assert.deepEqual(added, {
+    id, name: 'Systems', requiredSkills: ['Python', 'SQL'], isActive: true,
+    description: '', updatedAt: added.updatedAt,
+  })
+  assert.ok(Number.isFinite(Date.parse(added.updatedAt)))
   assert.equal((await api('POST', '', { name: 'systems' }, 409)).error.code, 'DEPARTMENT_EXISTS')
   await api('PATCH', '/' + id, { isActive: 'false' }, 400)
   await api('PATCH', '/' + id, { requiredSkills: [' '] }, 400)

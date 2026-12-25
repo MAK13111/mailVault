@@ -1,6 +1,6 @@
 # Backend restructure progress
 
-**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Startup and status checks have passed. The department module is next.
+**Status:** Step 2 in progress on `refactor/backend-feature-modules`. Startup, status, and department checks have passed. Mailbox connection and account identity are next.
 
 Read this file first when starting a new session. After each implementation task, record its status, commit, test command and result, and any decisions or blockers. Mark an implementation task complete only after its checks pass.
 
@@ -119,11 +119,12 @@ The owner approved Step 2. For each feature, write and run characterization test
 - Split startup from the Express factory under `server/src/`. Kept `server/server.js` as the launcher and existing import path. Added recursive `src/` packaging with release characterization. After the move, lint and all 19 startup, status, and unit checks passed.
 - `test:acceptance:real` passed all eight checks, including a scanned PDF through the attachment API, using synthetic records and disposable MongoDB.
 - Moved status routes, connection checks, and the network probe into `src/modules/status/`. Shared error text now lives in `src/constants/connection-errors.js`. The original status and error payloads passed characterization before the move. Afterward, lint and all 23 checks passed across status, startup, IMAP provider, sync, and attachment fixtures.
+- Moved department routes, controller, validation, seeding, and model into `src/modules/department/`. Three department checks passed before the move. Lint and nine checks passed afterward, covering department contracts, seeding, indexed models on disposable MongoDB, and release startup.
 
 - [x] Create a new Git branch and establish the full local test baseline with a disposable MongoDB binary. Record existing workspace changes and preserve them.
 - [x] Split app construction from startup and add packaging coverage for migrated paths.
 - [x] Move status and its connectivity checks.
-- [ ] Move departments, model, and seed logic.
+- [x] Move departments, model, and seed logic.
 - [ ] Move mailbox connection and account identity.
 - [ ] Move mail list, detail, parsing, and header backfill.
 - [ ] Move attachment browsing and raw file serving.

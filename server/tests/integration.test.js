@@ -33,7 +33,7 @@ test('MongoDB enforces identity and permits shared file references', async t => 
   await ExtractedContent.create(content)
   await assert.rejects(ExtractedContent.create(content), duplicate)
 
-  const { seedDepartments } = require('../controllers/departments')
+  const { seedDepartments } = require('../src/modules/department/department.service')
   const { Department, MailAnalysis, Candidate } = models
   await seedDepartments()
   assert.equal(await Department.countDocuments(), 3)
