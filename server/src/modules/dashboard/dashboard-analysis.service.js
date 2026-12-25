@@ -2,7 +2,7 @@ const Candidate = require('../candidate/candidate.model')
 const { visibleCandidates, withDepartment, priorities } = require('../candidate/candidate.service')
 const { categories, mailStats } = require('../category/category.service')
 const { aiStatus, scoringRun, statusScope } = require('../resume/resume.service')
-const { kolkataDate } = require('../../../utils/dates')
+const { kolkataDate } = require('../../utils/dates')
 const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
 
 const day = 86400000

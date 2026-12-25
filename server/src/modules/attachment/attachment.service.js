@@ -4,9 +4,19 @@ const Email = require('../mail/email.model')
 const Attachment = require('./attachment.model')
 const ExtractedContent = require('./extracted-content.model')
 const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../../middleware/api')
+const { fail, pageOf } = require('../../middlewares/api')
 const { publicRecord } = require('../../utils/public-record')
 const { filePath, storagePath } = require('./storage.service')
+
+const mailAttachmentRecords = {
+  findDoneParts(emailIds) {
+    return Attachment.find({ emailId: { $in: emailIds }, downloadStatus: 'done' })
+      .select('emailId extension').lean()
+  },
+  listParts(emailId) {
+    return Attachment.find({ emailId }).sort({ _id: 1 }).lean()
+  },
+}
 
 async function attachments(config, query) {
   const page = pageOf(query)
@@ -76,4 +86,4 @@ async function rawFile(config, fileId, res) {
   res.sendFile(file, { cacheControl: false, acceptRanges: false })
 }
 
-module.exports = { attachments, attachment, findPart, checkedPath, rawFile }
+module.exports = { attachments, attachment, findPart, checkedPath, rawFile, mailAttachmentRecords }

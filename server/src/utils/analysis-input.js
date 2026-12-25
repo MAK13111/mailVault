@@ -1,4 +1,4 @@
-const { fail } = require('../../middleware/api')
+const { fail } = require('../middlewares/api')
 
 function option(value, valid) {
   if (value === undefined || value === 'all') return

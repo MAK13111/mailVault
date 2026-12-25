@@ -1,7 +1,7 @@
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const { createHash } = require('node:crypto')
-const { readConfig } = require('./config/env')
+const { readConfig } = require('./src/config/env')
 
 async function preflight() {
   require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })

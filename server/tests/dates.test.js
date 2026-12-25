@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { parseRange, inRange, searchRange } = require('../utils/dates')
+const { parseRange, inRange, searchRange } = require('../src/utils/dates')
 
 test('inclusive Monday through today in Kolkata with wider IMAP search', () => {
   const range = parseRange({ from: '2026-12-21', to: '2026-12-23' })

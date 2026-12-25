@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const models = require('../models')
+const models = require('../src/config/models')
 
 test('MongoDB enforces identity and permits shared file references', async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

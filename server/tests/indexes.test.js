@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const models = require('../models')
+const models = require('../src/config/models')
 
 test('collection names, index order and uniqueness follow the TRD and Phase 2 schema', () => {
   const expected = {

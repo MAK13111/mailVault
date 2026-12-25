@@ -8,8 +8,8 @@ const { setTimeout: wait } = require('node:timers/promises')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { createApp } = require('../server')
-const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../models')
-const { kolkataDate, parseRange } = require('../utils/dates')
+const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../src/config/models')
+const { kolkataDate, parseRange } = require('../src/utils/dates')
 
 test('F0 MailVault UI API', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

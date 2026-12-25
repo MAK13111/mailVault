@@ -1,4 +1,4 @@
-const { fail } = require('../../../middleware/api')
+const { fail } = require('../../middlewares/api')
 
 function fields(body, creating) {
   const allowed = ['name', 'description', 'requiredSkills', 'isActive']

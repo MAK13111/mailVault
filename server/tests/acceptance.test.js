@@ -13,7 +13,7 @@ const { createApp } = require('../server')
 const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
 const { runReader } = require('../src/modules/attachment/extract')
 const { prepareStorage } = require('../src/modules/attachment/storage.service')
-const models = require('../models')
+const models = require('../src/config/models')
 
 const real = process.env.REAL_READERS === '1'
 const all = { from: null, to: null }

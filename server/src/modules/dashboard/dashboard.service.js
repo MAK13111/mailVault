@@ -1,6 +1,6 @@
 const Email = require('../mail/email.model')
 const { accountId } = require('../mailbox/mailbox.service')
-const { kolkataDate } = require('../../../utils/dates')
+const { kolkataDate } = require('../../utils/dates')
 const { storagePath } = require('../attachment/storage.service')
 const { analysisStats } = require('./dashboard-analysis.service')
 

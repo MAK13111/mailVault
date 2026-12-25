@@ -1,4 +1,4 @@
-const { parseRange } = require('../../../utils/dates')
+const { parseRange } = require('../../utils/dates')
 const { failureCode, paused } = require('./sync.service')
 const { connectionErrors: errors } = require('../../constants/connection-errors')
 

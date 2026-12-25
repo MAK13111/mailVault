@@ -7,7 +7,7 @@ const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { once } = require('node:events')
 const { createApp } = require('../server')
-const { MailAccount, Email, Attachment } = require('../models')
+const { MailAccount, Email, Attachment } = require('../src/config/models')
 const { stage, prepareStorage, publish, filePath } = require('../src/modules/attachment/storage.service')
 const { createReadStream } = require('node:fs')
 

@@ -1,6 +1,6 @@
 const Department = require('./department.model')
 const { roles } = require('./department.constants')
-const { fail } = require('../../../middleware/api')
+const { fail } = require('../../middlewares/api')
 
 const defaults = [
   ['robotics', ['PLC', 'SCADA', 'robotics', 'ROS', 'Arduino', 'sensors']],

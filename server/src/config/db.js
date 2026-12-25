@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-const models = require('../models')
+const models = require('./models')
 
 async function connectDatabase(uri, timeout = 10000) {
   try {

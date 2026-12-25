@@ -1,5 +1,5 @@
 const { Router } = require('express')
-const { validId } = require('../../../middleware/api')
+const { validId } = require('../../middlewares/api')
 const { list, create, update } = require('./department.controller')
 const { validateDepartment } = require('./department.validator')
 

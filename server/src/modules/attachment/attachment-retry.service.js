@@ -1,6 +1,6 @@
 const Attachment = require('./attachment.model')
 const Email = require('../mail/email.model')
-const { fail } = require('../../../middleware/api')
+const { fail } = require('../../middlewares/api')
 const { checkConnection } = require('../status/status.service')
 const { findPart, checkedPath } = require('./attachment.service')
 const { savePart } = require('./attachment-download.service')

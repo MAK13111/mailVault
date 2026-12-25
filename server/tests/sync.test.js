@@ -8,7 +8,7 @@ const { Readable } = require('node:stream')
 const { setTimeout: wait } = require('node:timers/promises')
 const { createApp } = require('../server')
 const { recoverRuns } = require('../src/modules/sync/sync.service')
-const { Email, SyncJob, MailAccount } = require('../models')
+const { Email, SyncJob, MailAccount } = require('../src/config/models')
 
 test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })

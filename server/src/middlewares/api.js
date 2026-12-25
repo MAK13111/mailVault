@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-const { connectionErrors: errors } = require('../src/constants/connection-errors')
+const { connectionErrors: errors } = require('../constants/connection-errors')
 
 const messages = {
   ...errors,

@@ -1,7 +1,7 @@
 const Email = require('../mail/email.model')
 const MailAnalysis = require('./mail-analysis.model')
 const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../../middleware/api')
+const { fail, pageOf } = require('../../middlewares/api')
 const { option, checkBody, pageResults } = require('../../utils/analysis-input')
 const { RESUME_VERSION } = require('../../../utils/brainer/prompts')
 

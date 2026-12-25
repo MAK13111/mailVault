@@ -6,7 +6,7 @@ const SyncJob = require('./sync-job.model')
 const { checkConnection } = require('../status/status.service')
 const { syncFolder } = require('./sync-folder.service')
 const { mailboxFilter, accountId } = require('../mailbox/mailbox.service')
-const { kolkataDate } = require('../../../utils/dates')
+const { kolkataDate } = require('../../utils/dates')
 const { createClient, loginError } = require('../mailbox/mailbox-imap')
 
 function failureCode(error) {

@@ -2,13 +2,13 @@ const { Buffer } = require('node:buffer')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
-const { readConfig } = require('../config/env')
+const { readConfig } = require('../src/config/env')
 const { fields } = require('../src/modules/mail/mail-parser')
 const { createClient, resolveSentFolder, openFolder, loginError } = require('../src/modules/mailbox/mailbox-imap')
 const { accountId, mailboxFilter } = require('../src/modules/mailbox/mailbox.service')
 
 test('mailbox identity scopes saved data by address, host and port and excludes unrelated accounts', async t => {
-  const { MailAccount } = require('../models')
+  const { MailAccount } = require('../src/config/models')
   const id = '0123456789abcdef01234567'
   const config = { mailUser: 'archive@example.org', imapHost: 'mail.example.org', imapPort: 1993 }
   const stored = mailboxFilter(config)
@@ -93,7 +93,7 @@ test('connection limit is distinguished from generic failures', () => {
 })
 
 test('connection limits pause an active run and resume uses its saved folder', { timeout: 8000 }, async t => {
-  const { MailAccount, SyncJob } = require('../models')
+  const { MailAccount, SyncJob } = require('../src/config/models')
   const { syncController } = require('../src/modules/sync/sync.service')
   const { setImmediate: tick } = require('node:timers/promises')
   const jobs = []

@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { createBrainer } = require('../src/modules/brainer/brainer.service')
-const { readConfig } = require('../config/env')
+const { readConfig } = require('../src/config/env')
 
 const emailId = '0123456789abcdef01234567'
 const decision = { ranking: [] }

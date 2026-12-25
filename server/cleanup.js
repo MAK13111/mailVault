@@ -2,7 +2,7 @@ const path = require('node:path')
 const fs = require('node:fs/promises')
 const readline = require('node:readline/promises')
 const mongoose = require('mongoose')
-const models = require('./models')
+const models = require('./src/config/models')
 
 async function storageEntries(root) {
   const files = []

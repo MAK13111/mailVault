@@ -2,7 +2,7 @@ const MailAccount = require('../mailbox/mail-account.model')
 const AiRequest = require('../brainer/ai-request.model')
 const { accountId } = require('../mailbox/mailbox.service')
 const { mailStats } = require('../category/category.service')
-const { previousCalendarMonth } = require('../../../utils/dates')
+const { previousCalendarMonth } = require('../../utils/dates')
 
 const day = 86400000
 

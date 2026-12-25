@@ -27,13 +27,9 @@ async function build() {
   const target = path.join(__dirname, 'dist', revision)
   await fs.mkdir(path.dirname(target), { recursive: true })
   await fs.mkdir(target)
-  const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js']
+  const files = ['package.json', 'package-lock.json', 'README.md', '.env.example', 'server.js', 'ai-reset-legacy.js', 'backfill-headers.js', 'cleanup.js', 'smoke.js', 'preflight.js',
+    'utils/brainer/prompts.js']
   files.push(...await sourceFiles('src'))
-  for (const dir of ['config', 'controllers', 'middleware', 'models', 'routes', 'utils', 'utils/brainer']) {
-    for (const entry of await fs.readdir(path.join(__dirname, dir), { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith('.js')) files.push(dir + '/' + entry.name)
-    }
-  }
   const hashes = {}
   for (const name of files) {
     const source = path.join(__dirname, name)

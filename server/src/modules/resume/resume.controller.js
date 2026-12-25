@@ -1,4 +1,4 @@
-const { fail } = require('../../../middleware/api')
+const { fail } = require('../../middlewares/api')
 const { createResumeQueue } = require('./resume-queue.service')
 const { aiStatus } = require('./resume.service')
 

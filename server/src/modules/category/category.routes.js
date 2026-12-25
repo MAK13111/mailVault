@@ -1,5 +1,5 @@
 const { Router } = require('express')
-const { validId } = require('../../../middleware/api')
+const { validId } = require('../../middlewares/api')
 const { categoryController } = require('./category.controller')
 
 module.exports = function categoryRoutes(config) {

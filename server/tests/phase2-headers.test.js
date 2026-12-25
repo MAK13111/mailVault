@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { Buffer } = require('node:buffer')
 const { bulkHeaderFields } = require('../src/modules/mail/bulk-headers')
 const { matchBatch, backfillHeaders } = require('../src/modules/mail/header-backfill.service')
-const { Email, MailAccount } = require('../models')
+const { Email, MailAccount } = require('../src/config/models')
 
 const headerNames = ['list-unsubscribe', 'list-id', 'precedence', 'auto-submitted']
 

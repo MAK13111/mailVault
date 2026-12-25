@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { once } = require('node:events')
-const { Department, Candidate, MailAnalysis } = require('../models')
+const { Department, Candidate, MailAnalysis } = require('../src/config/models')
 const { createApp } = require('../server')
 const { seedDepartments } = require('../src/modules/department/department.service')
 

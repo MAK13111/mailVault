@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const { Attachment, ExtractedContent } = require('../models')
+const { Attachment, ExtractedContent } = require('../src/config/models')
 const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
 
 test('recover pending downloads once per file, share results, continue after failure and repair interrupted writes', async t => {

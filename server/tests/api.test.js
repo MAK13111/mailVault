@@ -11,7 +11,7 @@ const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { createApp } = require('../server')
 const { createQueue } = require('../src/modules/attachment/extraction-queue.service')
 const { prepareStorage, filePath } = require('../src/modules/attachment/storage.service')
-const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../models')
+const { MailAccount, Email, Attachment, ExtractedContent, SyncJob } = require('../src/config/models')
 const { cleanup } = require('../cleanup')
 
 test('mail library, raw files, retries and confirmed local cleanup', { timeout: 120000 }, async t => {

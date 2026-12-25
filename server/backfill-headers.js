@@ -1,7 +1,7 @@
 const path = require('node:path')
 const mongoose = require('mongoose')
-const { readConfig } = require('./config/env')
-const { connectDatabase } = require('./config/connection.db')
+const { readConfig } = require('./src/config/env')
+const { connectDatabase } = require('./src/config/db')
 const { backfillHeaders } = require('./src/modules/mail/header-backfill.service')
 const { loginError } = require('./src/modules/mailbox/mailbox-imap')
 

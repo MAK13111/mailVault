@@ -1,8 +1,7 @@
 const Email = require('./email.model')
-const Attachment = require('../attachment/attachment.model')
 const { accountId } = require('../mailbox/mailbox.service')
-const { fail, pageOf } = require('../../../middleware/api')
-const { parseRange } = require('../../../utils/dates')
+const { fail, pageOf } = require('../../middlewares/api')
+const { parseRange } = require('../../utils/dates')
 const { publicRecord } = require('../../utils/public-record')
 
 function publicMail(mail) {
@@ -32,7 +31,7 @@ function mailFilter(query) {
   return filter
 }
 
-async function emails(config, query) {
+async function emails(config, query, attachmentRecords) {
   const page = pageOf(query, ['page', 'from', 'to', 'folder', 'q'])
   const folder = query.folder ?? 'all'
   if (typeof folder !== 'string' || !/^(all|inbox|sent)$/i.test(folder)) throw fail('INVALID_INPUT', 'Invalid folder')
@@ -56,8 +55,7 @@ async function emails(config, query) {
   const items = rows.map(row => ({ ...publicMail(row), wasUnread: row.wasUnread ?? null,
     fileCounts: { pdf: 0, doc: 0, docx: 0 } }))
   const counts = new Map(items.map(item => [item.id, item.fileCounts]))
-  const files = await Attachment.find({ emailId: { $in: rows.map(row => row._id) }, downloadStatus: 'done' })
-    .select('emailId extension').lean()
+  const files = await attachmentRecords.findDoneParts(rows.map(row => row._id))
   for (const file of files) {
     const types = counts.get(String(file.emailId))
     if (Object.hasOwn(types, file.extension)) types[file.extension]++
@@ -65,10 +63,10 @@ async function emails(config, query) {
   return { page, total: folderCounts[selected], items, folderCounts }
 }
 
-async function email(config, id) {
+async function email(config, id, attachmentRecords) {
   const mail = await Email.findOne({ _id: id, accountId: await accountId(config) }).lean()
   if (!mail) throw fail('NOT_FOUND')
-  const parts = await Attachment.find({ emailId: mail._id }).sort({ _id: 1 }).lean()
+  const parts = await attachmentRecords.listParts(mail._id)
   return { ...publicMail(mail), references: mail.references ?? [], wasUnread: mail.wasUnread ?? null, attachments: parts.map(publicRecord) }
 }
 

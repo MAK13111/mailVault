@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { extract, reason, runReader } = require('../src/modules/attachment/extract')
-const { ExtractedContent } = require('../models')
+const { ExtractedContent } = require('../src/config/models')
 
 const pdf = { file: 'fixture.pdf', extension: 'pdf', ocrEnabled: true }
 

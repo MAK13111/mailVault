@@ -1,6 +1,6 @@
 const { attachments, attachment, rawFile } = require('./attachment.service')
 const { retry } = require('./attachment-retry.service')
-const { sendError } = require('../../../middleware/api')
+const { sendError } = require('../../middlewares/api')
 
 function attachmentController(config, services, exclusive) {
   return {

@@ -27,7 +27,7 @@ function readConfig(env) {
     host, port, origin, mongoUri: env.MONGODB_URI.trim(),
     mailUser: env.MAIL_USER.trim().toLowerCase(), mailPassword: env.MAIL_PASSWORD,
     imapHost, imapPort, imapSentFolder: env.IMAP_SENT_FOLDER || '',
-    storagePath: path.resolve(__dirname, '..', env.STORAGE_PATH || 'Storage'),
+    storagePath: path.resolve(__dirname, '..', '..', env.STORAGE_PATH || 'Storage'),
     ocrEnabled: flag('OCR_ENABLED'), syncSentEnabled: flag('SYNC_SENT_ENABLED')
   }
 }

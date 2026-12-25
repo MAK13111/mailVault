@@ -4,8 +4,8 @@ const { once } = require('node:events')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { createApp } = require('../server')
-const { MailAccount, Email, MailAnalysis, Candidate, Department, AiRequest } = require('../models')
-const { kolkataDate } = require('../utils/dates')
+const { MailAccount, Email, MailAnalysis, Candidate, Department, AiRequest } = require('../src/config/models')
+const { kolkataDate } = require('../src/utils/dates')
 
 test('Phase 2 APIs filter, correct, score, retry and extend Phase 1 stats in the active account', { timeout: 120000 }, async t => {
   const db = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })
@@ -258,7 +258,7 @@ test('a provider failure leaves AI pending while mail sync still completes', { t
 
   const stored = await Email.findOne({ subject: 'Synthetic sync fixture' })
   assert.equal(stored.processingStatus, 'done')
-  const { Attachment, ExtractedContent } = require('../models')
+  const { Attachment, ExtractedContent } = require('../src/config/models')
   await ExtractedContent.create({ fileId: 'file_fixture', method: 'pdf_text',
     text: 'Fixture Curriculum Vitae. Professional experience in controls and commissioning. Education Diploma in Engineering. Technical Skills PLC programming and instrumentation.' })
   await Attachment.create({ emailId: stored._id, uid: stored.uid, partId: '1', fileId: 'file_fixture',

@@ -1,5 +1,5 @@
 const { Router } = require('express')
-const { validId } = require('../../../middleware/api')
+const { validId } = require('../../middlewares/api')
 const { attachmentController } = require('./attachment.controller')
 
 module.exports = function attachmentRoutes(config, services, exclusive) {
