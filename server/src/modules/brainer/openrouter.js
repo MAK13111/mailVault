@@ -1,10 +1,26 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { isFreeModel } from './select-model.js'
 
 function failure(code) {
   return Object.assign(new Error(code), { code })
 }
 
-function createOpenRouter(apiKey, fetcher = fetch) {
+function createNetworkRetry(wait) {
+  let retries = 0
+  return async function retry(operation) {
+    while (true) {
+      try {
+        return await operation()
+      } catch (error) {
+        if (error.code !== 'NETWORK_ERROR' || retries >= 10) throw error
+        retries++
+        await wait(10000)
+      }
+    }
+  }
+}
+
+function createOpenRouter(apiKey, fetcher = fetch, wait = sleep) {
   async function request(route, body, timeout = 15000) {
     const signal = AbortSignal.timeout(timeout)
     let response
@@ -25,7 +41,9 @@ function createOpenRouter(apiKey, fetcher = fetch) {
     let result
     try { result = await response.json() }
     catch (error) {
-      if (signal.aborted || ['AbortError', 'TimeoutError'].includes(error.name)) throw failure('NETWORK_ERROR')
+      if (signal.aborted || error instanceof TypeError || ['AbortError', 'TimeoutError'].includes(error.name)) {
+        throw failure('NETWORK_ERROR')
+      }
       throw failure(body ? 'INVALID_OUTPUT' : 'PROVIDER_ERROR')
     }
     const errorCode = result?.error?.code
@@ -37,7 +55,7 @@ function createOpenRouter(apiKey, fetcher = fetch) {
 
   return {
     async models(route) {
-      const result = await request(route)
+      const result = await createNetworkRetry(wait)(() => request(route))
       if (!Array.isArray(result?.data)) throw failure('PROVIDER_ERROR')
       return result.data
     },
@@ -61,4 +79,4 @@ function createOpenRouter(apiKey, fetcher = fetch) {
     },
   }
 }
-export { createOpenRouter, failure }
+export { createNetworkRetry, createOpenRouter, failure }

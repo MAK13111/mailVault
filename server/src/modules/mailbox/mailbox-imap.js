@@ -50,7 +50,7 @@ function createClient(config, Client = require('imapflow').ImapFlow) {
     greetingTimeout: 10000, socketTimeout: 60000
   })
   client.on('error', error => {
-    if (loginError(error) === 'CONNECTION_LIMIT') client.connectionError = error
+    client.connectionError ||= error
     client.close()
   })
   return client

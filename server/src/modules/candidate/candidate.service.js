@@ -97,8 +97,8 @@ async function rankCandidates(config, body) {
   let result
   try {
     result = await config.brainer.run({ task: 'rank_resumes', context: { role, candidates } })
-  } catch {
-    throw fail('AI_PAUSED')
+  } catch (error) {
+    throw fail(error.code === 'DAILY_LIMIT' ? 'DAILY_LIMIT' : 'AI_PAUSED')
   }
   return { ranking: result.output.ranking.map(row => ({ ...row, name: people.get(row.id) ?? null })) }
 }

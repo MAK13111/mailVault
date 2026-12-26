@@ -9,6 +9,10 @@ import { mailboxFilter, accountId } from '../mailbox/mailbox.service.js'
 import { kolkataDate } from '../../utils/dates.js'
 import { createClient, loginError } from '../mailbox/mailbox-imap.js'
 
+const retryLimit = 10
+const retryInterval = 10000
+const syncFailureMessage = 'Something went wrong. If you are a developer, check the console.'
+
 function failureCode(error) {
   if (error.code === 'SENT_FOLDER_UNAVAILABLE') return error.code
   if (['ENOSPC', 'EDQUOT'].includes(error.code)) return 'DISK_FULL'
@@ -18,31 +22,38 @@ function failureCode(error) {
   return code
 }
 
+function logSyncFailure(runId, code, error) {
+  const frames = error.stack?.split('\n').slice(1).filter(line => /^\s+at /.test(line))
+  console.error('Email sync failed.', { runId, code, stack: frames?.join('\n') })
+}
+
 async function runJobs(runId, config, services) {
-  const waits = [2000, 8000, 30000]
   for (let attempt = 0; ; attempt++) {
     let client
-    let code
-    let message
+    let failure
     try {
       client = (services.createClient || createClient)(config)
       await client.connect()
       const jobs = await SyncJob.find({ runId, status: 'running' }).sort({ folder: 1 })
-      for (const job of jobs) await syncFolder(client, job, config)
-      return
+      for (const job of jobs) {
+        const error = await syncFolder(client, job, config)
+        failure ||= error
+      }
     } catch (error) {
-      code = failureCode(client?.connectionError || error)
-      message = code === 'SENT_FOLDER_UNAVAILABLE' ? error.message : code
+      failure = client?.connectionError || error
     } finally {
-      client?.close()
+      try { client?.close() } catch (error) { failure ||= error }
     }
-    if (code === 'OFFLINE' && attempt < waits.length) {
-      await (services.delay || delay)(waits[attempt])
+    if (!failure) return
+    if (attempt < retryLimit) {
+      await (services.delay || delay)(retryInterval)
       continue
     }
+    const code = failureCode(failure)
+    logSyncFailure(runId, code, failure)
     const status = ['WRONG_CREDENTIALS', 'INTERNAL'].includes(code) ? 'failed' : 'paused'
     await SyncJob.updateMany({ runId, status: 'running' }, {
-      status, errorMessage: message, finishedAt: status === 'failed' ? new Date() : null
+      status, errorMessage: syncFailureMessage, finishedAt: status === 'failed' ? new Date() : null
     })
     return
   }
@@ -57,10 +68,11 @@ function syncController(config, services) {
   let currentId
   let interrupted
   async function recover() {
-    if (!interrupted) return
-    await SyncJob.updateMany({ runId: interrupted, status: 'running' },
-      { status: 'paused', errorMessage: 'DB_UNAVAILABLE' })
-    interrupted = undefined
+    const runId = interrupted
+    if (!runId) return
+    await SyncJob.updateMany({ runId, status: 'running' },
+      { status: 'paused', errorMessage: syncFailureMessage })
+    if (interrupted === runId) interrupted = undefined
   }
 
   async function start(range, resumeId) {
@@ -87,7 +99,10 @@ function syncController(config, services) {
       }
       currentId = runId
       launched = true
-      runJobs(runId, config, services || {}).catch(() => { interrupted = runId })
+      runJobs(runId, config, services || {}).catch(error => {
+        logSyncFailure(runId, failureCode(error), error)
+        interrupted = runId
+      })
         .finally(() => { busy = false })
       return { runId, status: 'running' }
     } finally {

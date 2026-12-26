@@ -61,7 +61,7 @@ test('sync stores unique files, retries partial downloads, repairs missing bytes
   const queue = { enqueue: id => queued.push(id) }
   const sync = syncController({ mailUser: 'test@example.org', storagePath: root, queue }, {
     isReachable: async () => true, databaseAvailable: async () => true,
-    verifyLogin: async () => 'connected', createClient: () => client
+    verifyLogin: async () => 'connected', createClient: () => client, delay: async () => {}
   })
   async function run(id) {
     const result = await sync.start({ dateFrom: null, dateTo: null }, id)
@@ -106,7 +106,7 @@ test('sync stores unique files, retries partial downloads, repairs missing bytes
   failure = 'ENOSPC'
   const paused = await run()
   assert.equal(paused.status, 'paused')
-  assert.equal(paused.errorMessage, 'DISK_FULL')
+  assert.equal(paused.errorMessage, 'Something went wrong. If you are a developer, check the console.')
   failure = null
   assert.equal((await run(paused.runId)).status, 'completed')
   assert.equal(await Email.countDocuments({ processingStatus: 'done' }), 3)

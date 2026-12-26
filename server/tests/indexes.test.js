@@ -8,7 +8,7 @@ test('collection names, index order and uniqueness follow the TRD and Phase 2 sc
     mail_analysis: ['!emailId', 'category', 'status'],
     candidates: ['!sourceKey', 'departmentId resumeProfile.overallScore', 'priority'],
     resume_documents: ['!accountId fileId'],
-    ai_requests: ['inputHash promptVersion status', 'emailId', 'createdAt'],
+    ai_requests: ['inputHash promptVersion status', 'emailId', 'createdAt', 'createdAt AI_LIMIT_EXCEED'],
     mail_accounts: ['!email imapHost imapPort'],
     sync_jobs: ['runId', 'accountId status'],
     emails: ['!accountId folder uidValidity uid', 'messageId', 'receivedAt'],

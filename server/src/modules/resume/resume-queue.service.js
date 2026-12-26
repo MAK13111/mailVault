@@ -22,7 +22,7 @@ const readyMail = { direction: 'received', $or: [
 ] }
 const leaseMs = 20 * 60 * 1000
 const globalHold = new Set(['DAILY_LIMIT', 'RATE_LIMITED', 'INVALID_API_KEY', 'NO_FREE_MODEL', 'AI_DISABLED'])
-const retryable = new Set([...globalHold, 'RETRY_LATER', 'NETWORK_ERROR', 'PROVIDER_ERROR'])
+const retryable = new Set([...globalHold, 'RETRY_LATER', 'PROVIDER_ERROR'])
 const nameKey = value => value?.normalize('NFKC').trim().toLowerCase()
 
 async function saveProfiles(mail, fileId, people) {
@@ -198,6 +198,7 @@ function createResumeQueue(config) {
 
   async function retryFailed() {
     if (!config.aiEnabled || !config.aiBackfillApproved) return 0
+    if (await config.brainer?.dailyLimitReached?.()) throw fail('DAILY_LIMIT')
     const account = await accountId(config)
     if (!account) return 0
     if (!account) return 0

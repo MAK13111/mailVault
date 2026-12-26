@@ -19,11 +19,13 @@ const schema = new Schema({
   outputTokens: Number,
   latencyMs: Number,
   errorCode: String,
+  AI_LIMIT_EXCEED: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 })
 
 schema.index({ inputHash: 1, promptVersion: 1, status: 1 })
 schema.index({ emailId: 1 })
 schema.index({ createdAt: 1 })
+schema.index({ createdAt: 1, AI_LIMIT_EXCEED: 1 }, { partialFilterExpression: { AI_LIMIT_EXCEED: true } })
 
 export default model('AiRequest', schema, 'ai_requests')

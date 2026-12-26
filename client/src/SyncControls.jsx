@@ -40,6 +40,8 @@ export default function SyncControls({ dates, filters, summary, connection, onPr
   const paused = useResource('/sync/paused', [run?.runId, run?.status].join('-'))
   const blocked = sending || running || current.refreshing || !run || connection !== 'online'
   const version = run?.runId ? [run.runId, run.status, run.processed, run.failed].join('-') : ''
+  const runId = run?.runId
+  const syncError = run?.errorMessage
 
   useEffect(() => {
     if (!run || sending) return
@@ -51,6 +53,10 @@ export default function SyncControls({ dates, filters, summary, connection, onPr
     if (running) setProblem('')
     onProgress(version)
   }, [version, running, onProgress])
+
+  useEffect(() => {
+    if (syncError && !running) console.error('Email sync failed.', { runId, message: syncError })
+  }, [runId, running, syncError])
 
   async function sync(id) {
     if (blocked || (!id && !validRange(dates))) return

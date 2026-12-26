@@ -6,7 +6,7 @@ import { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } from './prom
 import { resumeInput } from './mask.js'
 import { parseResume, parseRanking } from './resume-output.js'
 import { isFreeModel, selectModels } from './select-model.js'
-import { createOpenRouter, failure } from './openrouter.js'
+import { createNetworkRetry, createOpenRouter, failure } from './openrouter.js'
 
 const tasks = new Map([
   ['analyze_resume_document', { prompt: RESUME_PROMPT, version: RESUME_VERSION, input: resumeInput, parse: parseResume }],
@@ -22,11 +22,16 @@ const cooldown = 10 * 60 * 1000
 const spacing = 3000
 const day = 24 * 60 * 60 * 1000
 
+function utcDay(time) {
+  const start = Math.floor(time / day) * day
+  return { $gte: new Date(start), $lt: new Date(start + day) }
+}
+
 function createBrainer(config, {
   fetcher = fetch, requests = AiRequest,
   now = Date.now, wait = sleep, schedule = setInterval, cancel = clearInterval,
 } = {}) {
-  const router = createOpenRouter(config.openRouterApiKey, fetcher)
+  const router = createOpenRouter(config.openRouterApiKey, fetcher, wait)
   const cooling = new Map()
   let models = []
   let timer
@@ -76,25 +81,36 @@ function createBrainer(config, {
   }
 
   function pauseReason() {
-    if (paused) return paused
     if (dailyPauseUntil > now()) return 'DAILY_LIMIT'
+    if (paused) return paused
     if (!currentModels().length) return 'NO_FREE_MODEL'
     if (!readyModels().length) return 'RATE_LIMITED'
     return null
+  }
+
+  async function dailyLimitReached() {
+    const createdAt = utcDay(now())
+    const marker = await requests.findOne({ AI_LIMIT_EXCEED: true, createdAt }).select('_id').lean()
+    if (marker) dailyPauseUntil = +createdAt.$lt
+    return dailyPauseUntil > now()
   }
 
   async function reserve(request) {
     const latest = await requests.findOne({}).sort({ createdAt: -1 }).select('createdAt').lean()
     const remaining = Math.max(latest ? +latest.createdAt : -Infinity, lastCall) + spacing - now()
     if (remaining > 0) await wait(remaining)
-    const startOfDay = Math.floor(now() / day) * day
-    const used = await requests.countDocuments({ createdAt: { $gte: new Date(startOfDay), $lt: new Date(startOfDay + day) } })
+    const requestedAt = new Date(now())
+    const createdAt = utcDay(requestedAt)
+    const used = await requests.countDocuments({ createdAt })
     if (used >= config.aiDailyLimit) {
-      dailyPauseUntil = startOfDay + day
+      const lastToday = await requests.findOne({ createdAt }).sort({ createdAt: -1 }).select('_id').lean()
+      if (lastToday) await requests.updateOne({ _id: lastToday._id }, { $set: { AI_LIMIT_EXCEED: true } })
+      dailyPauseUntil = +createdAt.$lt
       throw failure('DAILY_LIMIT')
     }
     if (paused === 'INVALID_API_KEY') throw failure(paused)
-    return requests.create({ ...request, status: 'error', errorCode: 'INTERRUPTED', createdAt: new Date(now()) })
+    return requests.create({ ...request, status: 'error', errorCode: 'INTERRUPTED',
+      AI_LIMIT_EXCEED: used + 1 === config.aiDailyLimit, createdAt: requestedAt })
   }
 
   async function attempt(model, input, request, task) {
@@ -122,6 +138,7 @@ function createBrainer(config, {
       $set: { ...metadata, status, ...(output && { output }), ...(errorCode && { errorCode }), latencyMs: now() - before },
       ...(!errorCode && { $unset: { errorCode: '' } }),
     })
+    if (errorCode === 'NETWORK_ERROR') throw failure(errorCode)
     if (output) return { output, modelId: model.id, requestId: String(log._id) }
     return { errorCode }
   }
@@ -134,6 +151,7 @@ function createBrainer(config, {
     const promptVersion = spec.version
     const document = task === 'analyze_resume_document' ? { accountId, fileId } : {}
     if (task === 'analyze_resume_document' && (!accountId || !fileId || !emailId)) throw failure('ATTACHMENT_REQUIRED')
+    if (await dailyLimitReached()) throw failure('DAILY_LIMIT')
     const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document })).digest('hex')
     const cached = await requests.findOne({ task, inputHash, promptVersion, status: 'success' }).lean()
     if (cached && (readOutput(spec, JSON.stringify(cached.output), input))) {
@@ -142,9 +160,13 @@ function createBrainer(config, {
     if (refreshing) await refreshing
     const reason = pauseReason()
     if (reason) throw failure(reason)
+    const retry = createNetworkRetry(wait)
     let invalid = 0
-    for (const [index, model] of readyModels().slice(0, 3).entries()) {
-      const result = await attempt(model, input, { task, emailId, ...document, inputHash, promptVersion, attempt: index + 1 }, spec)
+    let attemptNumber = 0
+    for (const model of readyModels().slice(0, 3)) {
+      const result = await retry(() => attempt(model, input, {
+        task, emailId, ...document, inputHash, promptVersion, attempt: ++attemptNumber,
+      }, spec))
       if (result.output) return result
       if (result.errorCode === 'INVALID_API_KEY') throw failure(result.errorCode)
       if (result.errorCode === 'INVALID_OUTPUT') invalid++
@@ -158,6 +180,6 @@ function createBrainer(config, {
     return result
   }
 
-  return { start, stop, refresh, run, pauseReason }
+  return { start, stop, refresh, run, pauseReason, dailyLimitReached }
 }
 export { createBrainer }

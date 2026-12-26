@@ -120,7 +120,8 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   const paused = await finish()
   assert.equal(paused.status, 'paused')
   assert.equal(paused.processed, 40)
-  assert.deepEqual(waits, [2000, 8000, 30000])
+  assert.equal(paused.errorMessage, 'Something went wrong. If you are a developer, check the console.')
+  assert.deepEqual(waits, Array(10).fill(10000))
   assert.equal(await Email.countDocuments(), 40)
   offline = interrupt = false
   await request('', today, 202)
@@ -151,8 +152,13 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   assert.equal(await Email.countDocuments({ direction: 'sent' }), 1)
   count = 4
   bad = 203
+  const beforeBadMail = fetched.length
   await request('', all, 202)
-  assert.equal((await finish()).failed, 1)
+  const failedMail = await finish()
+  assert.equal(failedMail.status, 'failed')
+  assert.equal(failedMail.failed, 1)
+  assert.equal(fetched.slice(beforeBadMail).filter(uid => uid === 203).length, 11)
+  assert.equal(fetched.slice(beforeBadMail).filter(uid => uid === 204).length, 1)
   assert.equal((await Email.findOne({ uid: 204 })).bodyText, 'body 204')
   bad = 0
   await request('', all, 202)
@@ -162,11 +168,11 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   const limitRun = await request('', all, 202)
   const limited = await finish()
   assert.equal(limited.status, 'paused')
-  assert.equal(limited.errorMessage, 'CONNECTION_LIMIT')
+  assert.equal(limited.errorMessage, 'Something went wrong. If you are a developer, check the console.')
   const before = waits.length
   await request('/' + limitRun.runId + '/resume', {}, 202)
   assert.equal((await finish()).status, 'paused')
-  assert.equal(waits.length, before)
+  assert.deepEqual(waits.slice(before), Array(10).fill(10000))
   config.imapHost = 'other.example.invalid'
   await request('/' + limitRun.runId + '/resume', {}, 404)
   config.imapHost = 'imap.hostinger.com'

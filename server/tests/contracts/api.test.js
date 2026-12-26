@@ -48,4 +48,11 @@ describe('MailVault API contracts', () => {
     expect(retry.status).toBe(202)
     expect(retry.body).toEqual({ retried: 0 })
   })
+
+  it('returns the quota message when retrying on an exhausted day', async () => {
+    const enabled = { aiEnabled: true, aiBackfillApproved: true, brainer: { dailyLimitReached: async () => true } }
+    const retry = await request(createApp(origin, enabled, services)).post('/api/ai/retry').send({})
+    expect(retry.status).toBe(429)
+    expect(retry.body).toEqual({ error: { code: 'DAILY_LIMIT', message: "Today's quota reached." } })
+  })
 })

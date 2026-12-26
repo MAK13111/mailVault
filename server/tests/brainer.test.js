@@ -18,14 +18,15 @@ const answer = (content = JSON.stringify(decision)) => response({
   choices: [{ message: { content } }], provider: 'fixture', usage: { prompt_tokens: 40, completion_tokens: 12 },
 })
 
-function harness({ config = {}, catalog = [model('example', score(20))], completion = () => answer(),
+function harness({ config = {}, catalog = [model('example', score(20))], catalogFailures = 0, completion = () => answer(),
   publicCatalog = [], initially = '2026-12-24T00:00:00.000Z' } = {}) {
   let time = Date.parse(initially)
   let timer
   let currentCatalog = catalog
   const calls = []
   const rows = []
-  const match = (row, filter) => Object.entries(filter).every(([key, value]) => row[key] === value)
+  const match = (row, filter) => Object.entries(filter).every(([key, value]) =>
+    key === 'createdAt' ? row.createdAt >= value.$gte && row.createdAt < value.$lt : row[key] === value)
   const requests = {
     find({ status, createdAt }) {
       return { select: () => ({ lean: async () => rows.filter(row => row.status === status && row.createdAt >= createdAt.$gte) }) }
@@ -52,7 +53,7 @@ function harness({ config = {}, catalog = [model('example', score(20))], complet
       for (const key of Object.keys(update.$unset || {})) delete row[key]
     },
   }
-  const brainer = createBrainer({ ...defaults, ...config }, {
+  const newBrainer = () => createBrainer({ ...defaults, ...config }, {
     requests,
     now: () => time,
     wait: async delay => { time += delay },
@@ -66,6 +67,10 @@ function harness({ config = {}, catalog = [model('example', score(20))], complet
       const call = { route, body, time }
       calls.push(call)
       if (route.endsWith('/models/user')) {
+        if (catalogFailures > 0) {
+          catalogFailures--
+          throw new TypeError('Fixture network disconnect')
+        }
         if (currentCatalog === null) throw new Error('private network error')
         return response({ data: currentCatalog })
       }
@@ -74,7 +79,7 @@ function harness({ config = {}, catalog = [model('example', score(20))], complet
     },
   })
   return {
-    brainer, calls, rows, requests, activeTimer: () => timer,
+    brainer: newBrainer(), newBrainer, calls, rows, requests, activeTimer: () => timer,
     setCatalog: rows => { currentCatalog = rows },
     advance: delta => { time += delta },
   }
@@ -164,10 +169,32 @@ test('daily limit counts failed attempts, resets at UTC midnight and serializes 
   const results = await Promise.allSettled([rank(h.brainer), rank(h.brainer, 'Concurrent request')])
   assert.deepEqual(results.map(result => result.reason.code), ['RETRY_LATER', 'DAILY_LIMIT'])
   assert.equal(h.rows.length, 1)
+  assert.equal(h.rows[0].AI_LIMIT_EXCEED, true)
   assert.equal(h.brainer.pauseReason(), 'DAILY_LIMIT')
+
+  h.brainer.stop()
+  const restarted = h.newBrainer()
+  await restarted.start()
+  assert.equal(await restarted.dailyLimitReached(), true)
+  const callsBeforeRetry = h.calls.length
+  await assert.rejects(rank(restarted, 'Same-day retry'), { code: 'DAILY_LIMIT' })
+  assert.equal(h.calls.length, callsBeforeRetry)
+  assert.equal(h.rows.length, 1)
+
   h.advance(24 * 3600000)
-  assert.equal((await rank(h.brainer)).output.ranking.length, 0)
+  assert.equal(await restarted.dailyLimitReached(), false)
+  assert.equal((await rank(restarted)).output.ranking.length, 0)
   assert.equal(h.rows.length, 2)
+})
+
+test('a day already at the cap before the flag existed marks its latest request', async () => {
+  const h = harness({ config: { aiDailyLimit: 1 } })
+  await h.brainer.start()
+  await rank(h.brainer)
+  delete h.rows[0].AI_LIMIT_EXCEED
+  await assert.rejects(rank(h.brainer, 'New role'), { code: 'DAILY_LIMIT' })
+  assert.equal(h.rows[0].AI_LIMIT_EXCEED, true)
+  assert.equal(h.calls.filter(call => call.body).length, 1)
 })
 
 test('invalid key pauses without trying another model and three malformed replies fail', async () => {
@@ -187,15 +214,40 @@ test('invalid key pauses without trying another model and three malformed replie
   assert.equal(unavailable.rows.length, 0)
 })
 
-test('a timeout while reading the response body stays retryable', async () => {
+test('a response timeout retries ten times at ten-second intervals', async () => {
   const h = harness({ completion: () => ({
     ok: true, status: 200,
     async json() { throw Object.assign(new Error('Fixture timeout'), { name: 'TimeoutError' }) },
   }) })
   await h.brainer.start()
-  await assert.rejects(rank(h.brainer), { code: 'RETRY_LATER' })
-  assert.equal(h.rows[0].errorCode, 'NETWORK_ERROR')
-  assert.equal(h.rows[0].status, 'error')
+  await assert.rejects(rank(h.brainer), { code: 'NETWORK_ERROR' })
+  const timings = h.calls.filter(call => call.body).map(call => call.time)
+  assert.deepEqual(timings.map(time => time - timings[0]), Array.from({ length: 11 }, (_, index) => index * 10000))
+  assert.equal(h.rows.length, 11)
+  assert.ok(h.rows.every(row => row.errorCode === 'NETWORK_ERROR' && row.status === 'error'))
+})
+
+test('model lookup and AI completion recover after network disconnects', async () => {
+  const h = harness({ catalogFailures: 1, completion: (body, count) => {
+    if (count === 1) throw new TypeError('Fixture network disconnect')
+    if (count === 2) return { ...answer(), async json() { throw new TypeError('Fixture connection dropped mid-response') } }
+    return answer()
+  } })
+  await h.brainer.start()
+  assert.equal(h.calls[1].time - h.calls[0].time, 10000)
+  assert.deepEqual((await rank(h.brainer)).output, decision)
+  assert.deepEqual(h.rows.map(row => [row.attempt, row.status]), [[1, 'error'], [2, 'error'], [3, 'success']])
+  const completions = h.calls.filter(call => call.body)
+  assert.equal(completions[1].time - completions[0].time, 10000)
+  assert.equal(completions[2].time - completions[1].time, 10000)
+})
+
+test('network retries stop at the daily quota', async () => {
+  const h = harness({ config: { aiDailyLimit: 2 }, completion: () => { throw new TypeError('Fixture offline') } })
+  await h.brainer.start()
+  await assert.rejects(rank(h.brainer), { code: 'DAILY_LIMIT' })
+  assert.equal(h.calls.filter(call => call.body).length, 2)
+  assert.equal(h.rows[1].AI_LIMIT_EXCEED, true)
 })
 
 test('startup restores a recently rate-limited model cooldown from request metadata', async () => {

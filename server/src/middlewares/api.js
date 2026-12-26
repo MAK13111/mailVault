@@ -6,6 +6,7 @@ const messages = {
   ...errors,
   INVALID_INPUT: [400, 'Invalid request'],
   AI_PAUSED: [503, 'AI processing is paused or temporarily unavailable'],
+  DAILY_LIMIT: [429, "Today's quota reached."],
   RANK_LIMIT: [400, 'Too many profiles for one ranking request'],
   NOT_FOUND: [404, 'Record or file not found'],
   DEPARTMENT_EXISTS: [409, 'Department already exists'],

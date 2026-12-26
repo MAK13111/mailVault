@@ -93,6 +93,7 @@ async function syncFolder(client, job, config) {
   const rows = await candidates(client, job, identity, root)
   let processedCount = rows.filter(row => row.done).length
   let failedCount = 0
+  let mailFailure
   await SyncJob.updateOne({ _id: job._id }, { uidValidity, totalFound: rows.length, processedCount, failedCount })
   for (const row of rows) {
     if (row.done) continue
@@ -112,10 +113,13 @@ async function syncFolder(client, job, config) {
     } catch (error) {
       if (client.connectionError || fatal(error) || client.usable === false) throw client.connectionError || error
       failedCount++
+      mailFailure ||= error
     }
     processedCount++
     await SyncJob.updateOne({ _id: job._id }, { lastProcessedUid: row.uid, processedCount, failedCount })
   }
+  if (client.connectionError) throw client.connectionError
+  if (mailFailure) return mailFailure
   await SyncJob.updateOne({ _id: job._id }, { status: 'completed', finishedAt: new Date() })
 }
 export { syncFolder }

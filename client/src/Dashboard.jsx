@@ -29,8 +29,9 @@ function Failures({ items, connection, refresh, refreshing }) {
       return () => clearTimeout(timer)
     }
     setWatch(false)
-    setError('')
-    setNotice('Sync ' + run.status + '. ' + run.processed + ' processed, ' + run.failed + ' failed.')
+    setError(run.errorMessage || '')
+    setNotice(run.errorMessage ? '' : 'Sync ' + run.status + '. ' + run.processed + ' processed, ' + run.failed + ' failed.')
+    if (run.errorMessage) console.error('Email sync failed.', { runId: run.runId, message: run.errorMessage })
     refresh()
   }, [watch, run, progress.refreshing, refresh])
 

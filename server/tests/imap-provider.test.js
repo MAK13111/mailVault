@@ -95,7 +95,7 @@ test('connection limit is distinguished from generic failures', () => {
   assert.equal(loginError({ authenticationFailed: true }), 'WRONG_CREDENTIALS')
 })
 
-test('connection limits pause an active run and resume uses its saved folder', { timeout: 8000 }, async t => {
+test('sync retries, logs exhausted failures and resumes its saved folder', { timeout: 8000 }, async t => {
   const { MailAccount, SyncJob } = require('../src/config/models.js')
   const { syncController } = require('../src/modules/sync/sync.service.js')
   const { setImmediate: tick } = require('node:timers/promises')
@@ -105,7 +105,10 @@ test('connection limits pause an active run and resume uses its saved folder', {
   const filter = mailboxFilter(config)
   let limited = true
   let listCalls = 0
+  let recoverAt
   const opened = []
+  const waits = []
+  const logged = t.mock.method(console, 'error', () => {})
   const match = (job, query) => Object.entries(query).every(([key, value]) => job[key] === value)
 
   t.mock.method(MailAccount, 'findOne', async query => query.imapHost === filter.imapHost ? account : null)
@@ -133,6 +136,10 @@ test('connection limits pause an active run and resume uses its saved folder', {
 
   const controller = syncController(config, {
     isReachable: async () => true, databaseAvailable: async () => true, verifyLogin: async () => 'connected',
+    async delay(ms) {
+      waits.push(ms)
+      if (waits.length === recoverAt) limited = false
+    },
     createClient: () => ({
       async connect() {}, close() {},
       list: async () => {
@@ -150,21 +157,28 @@ test('connection limits pause an active run and resume uses its saved folder', {
   })
   const run = await controller.start({ dateFrom: null, dateTo: null })
   await tick()
-  assert.equal((await controller.current()).status, 'paused')
-  assert.equal((await controller.current()).errorMessage, 'CONNECTION_LIMIT')
+  const failed = await controller.current()
+  assert.equal(failed.status, 'paused')
+  assert.equal(failed.errorMessage, 'Something went wrong. If you are a developer, check the console.')
+  assert.deepEqual(waits, Array(10).fill(10000))
+  assert.equal(logged.mock.callCount(), 1)
+  const [, diagnostic] = logged.mock.calls[0].arguments
+  assert.equal(diagnostic.runId, run.runId)
+  assert.equal(diagnostic.code, 'CONNECTION_LIMIT')
+  assert.match(diagnostic.stack, /mailboxOpen/)
+  assert.doesNotMatch(diagnostic.stack, /Too many connections/)
   assert.equal(jobs[1].folderPath, 'Stored Sent')
-  assert.equal((await controller.start(null, run.runId)).status, 'running')
-  await tick()
-  assert.equal((await controller.current()).status, 'paused')
   config.imapHost = 'other.example.org'
   assert.deepEqual(await controller.start(null, run.runId), { error: 'NOT_FOUND' })
-  limited = false
+  recoverAt = 12
   config.imapHost = filter.imapHost
   assert.equal((await controller.start(null, run.runId)).status, 'running')
   await tick()
   assert.equal((await controller.current()).status, 'completed')
   assert.equal(listCalls, 1)
-  assert.deepEqual(opened, ['INBOX', 'Stored Sent', 'Stored Sent', 'Stored Sent'])
+  assert.deepEqual(waits, Array(12).fill(10000))
+  assert.equal(logged.mock.callCount(), 1)
+  assert.deepEqual(opened, ['INBOX', ...Array(14).fill('Stored Sent')])
 })
 
 test('HTML-only mail is converted to plain text by the installed parser', async () => {
