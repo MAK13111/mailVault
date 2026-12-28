@@ -37,10 +37,14 @@ async function stage(root, content) {
       yield chunk
     }
   }
+  const output = createWriteStream(temp, { flags: 'wx' })
   try {
-    await pipeline(content, measure, createWriteStream(temp, { flags: 'wx' }))
+    await pipeline(content, measure, output)
     return { temp, sizeBytes, sha256: hash.digest('hex') }
   } catch (error) {
+    // A source error can reject the pipeline while the destination is still opening.
+    output.destroy()
+    if (!output.closed) await new Promise(resolve => output.once('close', resolve))
     await fs.rm(temp, { force: true })
     throw error
   }

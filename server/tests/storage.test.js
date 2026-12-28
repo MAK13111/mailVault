@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { Readable } from 'node:stream'
+import { setTimeout } from 'node:timers'
+import callbackFs from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
@@ -28,6 +30,26 @@ test('hash known bytes, enforce exact decoded size limit and clear abandoned dow
   assert.equal(parts({ type: 'application/pdf' })[0].attachment, true)
   assert.throws(() => filePath(root, '../other', 'pdf'))
   assert.equal(documentInfo({ type: 'image/jpeg', parameters: { name: 'test.jpg' } }), null)
+})
+
+test('an interrupted source leaves no temporary file when opening the destination is delayed', async t => {
+  const root = await storage(t)
+  const dir = path.join(root, '.tmp')
+  const open = callbackFs.open
+  let opened = false
+  t.mock.method(callbackFs, 'open', (file, flags, mode, callback) => {
+    setTimeout(() => open(file, flags, mode, (error, descriptor) => {
+      opened = true
+      callback(error, descriptor)
+    }), 25)
+  })
+  async function* interrupted() {
+    yield Buffer.from('partial download')
+    throw Object.assign(new Error('Interrupted'), { code: 'EIO' })
+  }
+  await assert.rejects(stage(root, Readable.from(interrupted())), { code: 'EIO' })
+  assert.equal(opened, true)
+  assert.deepEqual(await fs.readdir(dir), [])
 })
 
 test('signature checks distinguish Word documents from unrelated OLE and ZIP files', async t => {
