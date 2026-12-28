@@ -10,6 +10,10 @@ const account = new Schema({
     type: new Schema({ from: Date, until: Date, startedAt: Date, completedAt: Date }, { _id: false }),
     default: undefined,
   },
+  resumeReanalysis: {
+    type: new Schema({ id: String, startedAt: Date, completedAt: Date, total: Number, failed: Number }, { _id: false }),
+    default: undefined,
+  },
   lastCheckedAt: Date, createdAt: { type: Date, default: Date.now }
 })
 account.index({ email: 1, imapHost: 1, imapPort: 1 }, { unique: true })

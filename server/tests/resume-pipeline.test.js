@@ -16,6 +16,8 @@ import { parseResume, parseRanking } from '../src/modules/brainer/resume-output.
 import { candidates, rankCandidates } from '../src/modules/candidate/candidate.service.js'
 import { analysisStats } from '../src/modules/dashboard/dashboard-analysis.service.js'
 import { RESUME_VERSION } from '../src/modules/brainer/prompts.js'
+import Department from '../src/modules/department/department.model.js'
+import { refreshProfiles } from '../src/modules/resume/resume-profiles.service.js'
 
 const { MongoMemoryServer } = mongoMemoryServer
 
@@ -26,6 +28,25 @@ const person = { name: 'Jane Fixture', overallScore: 75, experienceYears: 3, dep
   workMode: 'not_stated', fieldWork: 'not_stated', workLocation: null,
   sections: { skills: section, strengths: section, experience: section, projects: section, industryRelevance: section },
 }
+
+test('reanalysis matches reordered candidates and keeps manual review fields out of AI updates', async t => {
+  const mail = { _id: 'mail', accountId: 'account', receivedAt: now() }
+  const saved = [{ _id: 'first', name: person.name, sourceKey: 'account@file@v1#1' },
+    { _id: 'second', name: 'John Fixture', sourceKey: 'account@file@v1#2' }]
+  t.mock.method(Candidate, 'find', () => ({ sort: () => ({ lean: async () => saved }) }))
+  const updates = t.mock.method(Candidate, 'updateOne', async () => {})
+  assert.equal(await refreshProfiles(mail, 'file', [person]), false)
+  assert.equal(updates.mock.callCount(), 0)
+
+  assert.equal(await refreshProfiles(mail, 'file', [{ ...person, name: 'John Fixture', overallScore: 88 }, person]), true)
+  const [[match, profile], [departmentMatch], [otherMatch]] = updates.mock.calls.map(call => call.arguments)
+  assert.deepEqual(match, { _id: 'second' })
+  assert.equal(profile.$set.resumeProfile.overallScore, 88)
+  assert.equal(profile.$set.isViewed, undefined)
+  assert.equal(profile.$set.departmentId, undefined)
+  assert.deepEqual(departmentMatch, { _id: 'second', departmentSource: { $ne: 'user' } })
+  assert.deepEqual(otherMatch, { _id: 'first' })
+})
 
 test('uses the entire previous calendar month in Kolkata and validates AI section scores', () => {
   assert.deepEqual(previousCalendarMonth(now()), {
@@ -82,6 +103,7 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
   await AiRequest.collection.insertOne({ task: 'analyze_mail', emailId: eligible._id, modelId: 'fake:free', promptVersion: 'old',
     inputHash: 'fixture', attempt: 1, status: 'success', output: { fixture: true }, rawResponse: 'raw fixture' })
   const calls = []
+  let analyzedPerson = person
   const brainer = createBrainer({ ...config, aiDailyLimit: 1000, openRouterApiKey: 'fixture' }, {
     async fetcher(url, options) {
       const json = new URL(url).pathname.endsWith('/models/user')
@@ -89,7 +111,7 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
             architecture: { input_modalities: ['text'], output_modalities: ['text'] },
             supported_parameters: ['response_format'], context_length: 8000,
             benchmarks: { artificial_analysis: { intelligence_index: 1 } } }] }
-        : { choices: [{ message: { content: JSON.stringify({ candidates: [person] }) } }] }
+        : { choices: [{ message: { content: JSON.stringify({ candidates: [analyzedPerson] }) } }] }
       if (options.body) calls.push(JSON.parse(options.body))
       return { status: 200, ok: true, json: async () => json }
     },
@@ -196,5 +218,26 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
   const migrated = await Candidate.findById(saved._id).lean()
   assert.equal(migrated.resumeProfile.overallScore, 49)
   assert.equal(migrated.priority, 'low')
+
+  await ResumeDocument.create({ accountId: account._id, fileId: 'file_old', status: 'done' })
+  await Candidate.updateOne({ _id: saved._id }, { $set: { isViewed: true } })
+  const department = await Department.create({ name: 'Controls', requiredSkills: ['SCADA'], isActive: true })
+  analyzedPerson = { ...person, overallScore: 88, departmentId: String(department._id),
+    sections: { ...person.sections, skills: { ...section, items: ['SCADA'] } } }
+  const reanalysisUrl = base + '/ai/reanalyze-resumes'
+  assert.equal((await fetch(reanalysisUrl, { method: 'POST' })).status, 202)
+  await queue.recover()
+  const progress = (await (await fetch(reanalysisUrl)).json()).job
+  assert.ok(progress.completedAt)
+  assert.deepEqual([progress.total, progress.done, progress.failed], [3, 3, 0])
+  assert.equal(calls.length, 5)
+  assert.ok(calls.slice(2).every(call => JSON.parse(call.messages[1].content).departments[0].requiredSkills.includes('SCADA')))
+  assert.equal(await AiRequest.countDocuments({ fileId: 'file_old' }), 1)
+  const updated = await Candidate.findById(saved._id).lean()
+  assert.equal(updated.resumeProfile.overallScore, 88)
+  assert.deepEqual(updated.skills, ['SCADA'])
+  assert.equal(String(updated.departmentId), String(departmentId))
+  assert.equal(updated.isViewed, true)
+  assert.equal(await Candidate.countDocuments({ analysisVersion: RESUME_VERSION, departmentId: department._id }), 2)
   await queue.stop()
 })

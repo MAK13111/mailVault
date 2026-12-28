@@ -55,4 +55,13 @@ describe('MailVault API contracts', () => {
     expect(retry.status).toBe(429)
     expect(retry.body).toEqual({ error: { code: 'DAILY_LIMIT', message: "Today's quota reached." } })
   })
+
+  it('queues resume reanalysis through the worker and keeps the AI gate', async () => {
+    expect((await api.post('/api/ai/reanalyze-resumes')).status).toBe(503)
+    const job = { id: 'fixture', startedAt: '2026-12-28T00:00:00.000Z' }
+    const enabled = { ...config, aiQueue: { reanalyzeAll: async () => job } }
+    const response = await request(createApp(origin, enabled, services)).post('/api/ai/reanalyze-resumes')
+    expect(response.status).toBe(202)
+    expect(response.body).toEqual(job)
+  })
 })

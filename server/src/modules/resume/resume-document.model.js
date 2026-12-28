@@ -8,6 +8,9 @@ const schema = new Schema({
   status: { type: String, enum: ['ignored', 'processing', 'done', 'failed'], required: true },
   error: String,
   aiRequestId: { type: Schema.Types.ObjectId, ref: 'AiRequest' },
+  analyzedAt: Date,
+  reanalysisId: String,
+  reanalysisError: String,
   owner: String,
   leaseUntil: Date,
 })

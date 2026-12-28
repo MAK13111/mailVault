@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { setInterval, clearInterval } from 'node:timers'
 import { setTimeout as sleep } from 'node:timers/promises'
 import AiRequest from './ai-request.model.js'
-import { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION } from './prompts.js'
+import { RESUME_PROMPT, RESUME_VERSION, RANK_PROMPT, RANK_VERSION, REANALYSIS_GUIDANCE } from './prompts.js'
 import { resumeInput } from './mask.js'
 import { parseResume, parseRanking } from './resume-output.js'
 import { isFreeModel, selectModels } from './select-model.js'
@@ -143,16 +143,18 @@ function createBrainer(config, {
     return { errorCode }
   }
 
-  async function analyze({ task, emailId, accountId, fileId, context = {} }) {
+  async function analyze({ task, emailId, accountId, fileId, reanalysisId, context = {} }) {
     if (!config.aiEnabled) throw failure('AI_DISABLED')
-    const spec = tasks.get(task)
-    if (!spec) throw failure('INVALID_TASK')
+    const base = tasks.get(task)
+    if (!base) throw failure('INVALID_TASK')
+    const spec = reanalysisId && task === 'analyze_resume_document'
+      ? { ...base, prompt: base.prompt + ' ' + REANALYSIS_GUIDANCE } : base
     const input = spec.input(context)
     const promptVersion = spec.version
     const document = task === 'analyze_resume_document' ? { accountId, fileId } : {}
     if (task === 'analyze_resume_document' && (!accountId || !fileId || !emailId)) throw failure('ATTACHMENT_REQUIRED')
     if (await dailyLimitReached()) throw failure('DAILY_LIMIT')
-    const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document })).digest('hex')
+    const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document, reanalysisId })).digest('hex')
     const cached = await requests.findOne({ task, inputHash, promptVersion, status: 'success' }).lean()
     if (cached && (readOutput(spec, JSON.stringify(cached.output), input))) {
       return { output: cached.output, modelId: cached.modelId, requestId: String(cached._id) }

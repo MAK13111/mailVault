@@ -198,35 +198,39 @@ export default function Resumes() {
   const [selected, setSelected] = useState(null)
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
-  const [scoring, setScoring] = useState(false)
+  const [scoring, setScoring] = useState(null)
   const [scoreError, setScoreError] = useState('')
 
   const list = useResource(candidatesPath({ department, priority, workMode, sort, page, ...filters }), revision)
   const departmentsResource = useResource('/departments', revision)
   const stats = useResource('/stats', revision)
+  const reanalysis = useResource('/ai/reanalyze-resumes', revision)
 
   const ai = stats.data?.analysis?.ai
   const scoreRun = ai?.scoreRun
   const scoreActive = Boolean(scoreRun && !scoreRun.completedAt)
+  const reanalysisJob = reanalysis.data?.job
+  const reanalysisActive = Boolean(reanalysisJob && !reanalysisJob.completedAt)
   const scoreAllowed = ai?.enabled && ai.pauseReason !== 'BACKLOG_APPROVAL_REQUIRED'
 
   useEffect(() => {
-    if (!scoreActive || stats.refreshing) return
+    if ((!scoreActive && !reanalysisActive) || stats.refreshing || reanalysis.refreshing) return
     const timer = setTimeout(() => setRevision(n => n + 1), 5000)
     return () => clearTimeout(timer)
-  }, [scoreActive, stats.refreshing, stats.data])
+  }, [scoreActive, reanalysisActive, stats.refreshing, stats.data, reanalysis.refreshing, reanalysis.data])
 
-  async function startScoring() {
-    setScoring(true)
+  async function startScoring(action) {
+    setScoring(action)
     setScoreError('')
+    setNotice('')
     try {
-      await request('/ai/score-resumes', { method: 'POST' })
-      setNotice('Resume scoring queued. Progress also appears on the Dashboard.')
+      await request('/ai/' + action, { method: 'POST' })
+      if (action === 'score-resumes') setNotice('Resume scoring queued. Progress also appears on the Dashboard.')
       setRevision(n => n + 1)
     } catch (error) {
       setScoreError(error.message)
     } finally {
-      setScoring(false)
+      setScoring(null)
     }
   }
 
@@ -277,13 +281,24 @@ export default function Resumes() {
           {scoreRun && <p role="status" className="mt-1 text-sm">
             {scoreRunDates(scoreRun)}. {scoreActive ? (ai.pauseReason ? 'Paused' : 'Scoring in progress') : 'Scoring complete'}.
           </p>}
+          {reanalysisJob && <p role="status" className="mt-1 text-sm">
+            {reanalysisActive ? (ai?.pauseReason ? 'Reanalysis paused' : 'Reanalysis in progress') : 'Reanalysis complete'}.
+            {' '}{reanalysisJob.done} of {reanalysisJob.total} resumes updated.
+            {reanalysisJob.failed > 0 && ` ${reanalysisJob.failed} could not be updated.`}
+          </p>}
           {ai && !scoreAllowed && <p className="muted mt-1 text-sm">Enable resume analysis on the server to start scoring.</p>}
           {scoreError && <p role="alert" className="error mt-2 rounded-control p-2 text-sm">{scoreError}</p>}
         </div>
-        <button type="button" className="primary-action" onClick={startScoring}
-          disabled={scoring || scoreActive || !scoreAllowed}>
-          {scoring ? 'Starting scoring?' : 'Score resumes from the past 2 months'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="primary-action" onClick={() => startScoring('score-resumes')}
+            disabled={Boolean(scoring) || scoreActive || reanalysisActive || !scoreAllowed}>
+            {scoring === 'score-resumes' ? 'Starting scoring...' : 'Score resumes from the past 2 months'}
+          </button>
+          <button type="button" className="outline-action" onClick={() => startScoring('reanalyze-resumes')}
+            disabled={Boolean(scoring) || scoreActive || reanalysisActive || !scoreAllowed}>
+            {scoring === 'reanalyze-resumes' ? 'Queuing reanalysis...' : 'Reanalyze All the Resumes'}
+          </button>
+        </div>
       </section>
 
       <RoleRanking ai={ai} />

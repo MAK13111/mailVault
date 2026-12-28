@@ -11,11 +11,12 @@ import ResumeDocument from './resume-document.model.js'
 import { fail } from '../../middlewares/api.js'
 import { accountId } from '../mailbox/mailbox.service.js'
 import { currentAndPreviousCalendarMonth, previousCalendarMonth } from '../../utils/dates.js'
-import { resumePriority } from '../candidate/candidate-priority.service.js'
 import { RESUME_VERSION } from '../brainer/prompts.js'
 import { isResume } from './resume-screen.js'
 import { attachmentsFinished } from './rules.js'
 import { writeManualCategory } from '../category/category.service.js'
+import { nameKey, profileFields } from './resume-profiles.service.js'
+import { reanalyzeDocuments } from './resume-reanalysis.service.js'
 
 const readyMail = { direction: 'received', $or: [
   { processingStatus: 'done' }, { processingStatus: 'failed', failureStage: 'attachment' },
@@ -23,7 +24,8 @@ const readyMail = { direction: 'received', $or: [
 const leaseMs = 20 * 60 * 1000
 const globalHold = new Set(['DAILY_LIMIT', 'RATE_LIMITED', 'INVALID_API_KEY', 'NO_FREE_MODEL', 'AI_DISABLED'])
 const retryable = new Set([...globalHold, 'RETRY_LATER', 'PROVIDER_ERROR'])
-const nameKey = value => value?.normalize('NFKC').trim().toLowerCase()
+const scoringIdle = { $or: [{ resumeScoring: { $exists: false } }, { 'resumeScoring.completedAt': { $exists: true } }] }
+const reanalysisIdle = { $or: [{ resumeReanalysis: { $exists: false } }, { 'resumeReanalysis.completedAt': { $exists: true } }] }
 
 async function saveProfiles(mail, fileId, people) {
   const source = [mail.accountId, fileId, RESUME_VERSION].join('@')
@@ -33,16 +35,12 @@ async function saveProfiles(mail, fileId, people) {
     fileId, emailIds: { $in: owned }, departmentSource: 'user', analysisVersion: { $ne: RESUME_VERSION },
   }).select('name departmentId isViewed').sort({ _id: -1 }).lean()
   for (const [index, person] of people.entries()) {
-    const { sections, overallScore, departmentId, ...facts } = person
-    const profile = { sections, overallScore }
     const manual = corrections.find(row => nameKey(row.name) && nameKey(row.name) === nameKey(person.name))
     await Candidate.updateOne({ sourceKey: source + '#' + (index + 1) }, {
       $setOnInsert: {
-        ...facts, fileId, analysisVersion: RESUME_VERSION, resumeProfile: profile,
-        skills: sections.skills.items, departmentId: manual ? manual.departmentId : departmentId,
+        ...profileFields(person), fileId, analysisVersion: RESUME_VERSION,
+        departmentId: manual ? manual.departmentId : person.departmentId,
         departmentSource: manual ? 'user' : 'ai', isViewed: manual?.isViewed ?? false,
-        ratedAt: new Date(),
-        priority: resumePriority(profile.overallScore),
       },
       $addToSet: { emailIds: mail._id }, $min: { receivedAt: mail.receivedAt },
     }, { upsert: true, runValidators: true })
@@ -79,7 +77,8 @@ async function screenAttachment(mail, fileId, config) {
       context: { text: extracted.text, departments, industries: config.resumeIndustries } })
     if (!await ResumeDocument.exists(claim)) return { error: 'RETRY_LATER' }
     await saveProfiles(mail, fileId, output.candidates)
-    await ResumeDocument.updateOne(claim, { $set: { status: 'done', aiRequestId: requestId }, $unset: { error: '', owner: '', leaseUntil: '' } })
+    await ResumeDocument.updateOne(claim, { $set: { status: 'done', aiRequestId: requestId, analyzedAt: config.now?.() ?? new Date() },
+      $unset: { error: '', owner: '', leaseUntil: '' } })
     return { resume: true }
   } catch (error) {
     const code = /^[A-Z_]+$/.test(error.code || '') ? error.code : 'ANALYSIS_ERROR'
@@ -144,7 +143,13 @@ function createResumeQueue(config) {
   async function scan() {
     const account = await accountId(config)
     if (!account || stopped) return
-    const { resumeScoring } = await MailAccount.findById(account).select('resumeScoring').lean() || {}
+    const { resumeScoring, resumeReanalysis } = await MailAccount.findById(account).select('resumeScoring resumeReanalysis').lean() || {}
+    if (resumeReanalysis && !resumeReanalysis.completedAt) {
+      await reanalyzeDocuments(account, resumeReanalysis, config, {
+        leaseMs: 60 * 60 * 1000, stopped: () => stopped, globalHold, retryable, now,
+      })
+      return
+    }
     const job = resumeScoring?.startedAt && !resumeScoring.completedAt ? resumeScoring : null
     const span = job ? { $gte: job.from, $lt: job.until } : previousCalendarMonth(now())
     if (config.brainer.pauseReason?.()) return
@@ -165,14 +170,34 @@ function createResumeQueue(config) {
     const startedAt = now()
     const span = currentAndPreviousCalendarMonth(startedAt)
     const job = { from: span.$gte, until: span.$lt, startedAt }
-    await MailAccount.updateOne({ _id: account, $or: [
-      { resumeScoring: { $exists: false } }, { 'resumeScoring.completedAt': { $exists: true } },
-    ] }, { $set: { resumeScoring: job } })
-    const saved = await MailAccount.findById(account).select('resumeScoring').lean()
+    await MailAccount.updateOne({ _id: account, $and: [scoringIdle, reanalysisIdle] }, { $set: { resumeScoring: job } })
+    const saved = await MailAccount.findById(account).select('resumeScoring resumeReanalysis').lean()
+    if (saved?.resumeReanalysis && !saved.resumeReanalysis.completedAt) throw fail('AI_JOB_RUNNING')
     if (!saved?.resumeScoring) throw fail('NOT_FOUND')
+    scheduleRun()
+    return saved.resumeScoring
+  }
+
+  async function reanalyzeAll() {
+    if (!config.aiEnabled || !config.aiBackfillApproved) throw fail('AI_PAUSED')
+    const account = await accountId(config)
+    if (!account) throw fail('NOT_FOUND')
+    const job = { id: randomUUID(), startedAt: now() }
+    const updated = await MailAccount.findOneAndUpdate({ _id: account, $and: [scoringIdle, reanalysisIdle] },
+      { $set: { resumeReanalysis: job } }, { returnDocument: 'after' }).select('resumeReanalysis').lean()
+    if (!updated) {
+      const saved = await MailAccount.findById(account).select('resumeReanalysis').lean()
+      if (!saved) throw fail('NOT_FOUND')
+      if (saved.resumeReanalysis && !saved.resumeReanalysis.completedAt) return saved.resumeReanalysis
+      throw fail('AI_JOB_RUNNING')
+    }
+    scheduleRun()
+    return updated.resumeReanalysis
+  }
+
+  function scheduleRun() {
     if (running) void running.then(recover)
     else void recover()
-    return saved.resumeScoring
   }
 
   function recover() {
@@ -221,6 +246,6 @@ function createResumeQueue(config) {
     return writeManualCategory(config, emailId, category)
   }
 
-  return { start, recover, stop, enqueue: () => { void recover() }, retryFailed, correctCategory, scorePreviousTwoMonths }
+  return { start, recover, stop, enqueue: () => { void recover() }, retryFailed, correctCategory, scorePreviousTwoMonths, reanalyzeAll }
 }
 export { createResumeQueue }
