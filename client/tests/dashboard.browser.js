@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 
-const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
-const respond = (route, json, status = 200) => route.fulfill({ headers, json, status })
+import { browserHeaders } from './browser-headers.js'
 const body = { from: '2026-12-23', to: '2026-12-23' }
 const rows = [
   { type: 'mail', emailId: '1', attachmentId: '11', subject: 'Merged failure', originalName: 'Invoice.pdf',
@@ -14,18 +13,28 @@ const rows = [
 ]
 
 export async function checkDashboard(page, url) {
+  const headers = browserHeaders(url)
+  const respond = (route, json, status = 200) => route.fulfill({ headers, json, status })
   await page.setViewportSize({ width: 1280, height: 1024 })
   let fail = true
   let empty = false
   let items = [...rows]
   let current = 0
   let retryError = true
+  let statusUnavailable = true
   const posts = []
-  await page.route('**/api/status', route => respond(route, { connectionStatus: 'connected' }))
+  const gatewayError = (route, status) => route.fulfill({
+    status, headers, contentType: 'text/html', body: '<h1>Memory limit exceeded</h1>',
+  })
+  await page.route('**/api/status', route => {
+    if (!statusUnavailable) return respond(route, { connectionStatus: 'connected' })
+    statusUnavailable = false
+    return gatewayError(route, 502)
+  })
   await page.route('**/api/stats', route => {
     if (fail) {
       fail = false
-      return respond(route, { error: { message: 'Stats unavailable' } }, 503)
+      return gatewayError(route, 507)
     }
     const perDay = [76,93,0,46,102,84,97].map((n,i) => ({
       date: '2026-12-' + (17 + i), mails: empty ? 0 : n, files: empty ? 0 : Math.floor(n / 2),
@@ -61,8 +70,9 @@ export async function checkDashboard(page, url) {
   const text = name => page.getByText(name, { exact: true })
   const button = name => page.getByRole('button', { name, exact: true })
   await page.goto(url)
+  await text('Server temporarily unavailable. Retrying automatically.').waitFor()
+  await text('Online').waitFor()
   await button('Switch to light mode').click()
-  await button('Retry').click()
   await text('archive@example.org').waitFor()
   for (const value of ['1,482', '614', '598', '4', '432 \u00b7 70.4%', 'Contract update']) await text(value).waitFor()
   assert.equal(await page.locator('tbody tr').count(), 4)

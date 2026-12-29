@@ -14,6 +14,7 @@ const job = new Schema({
   uidValidity: String, dateFrom: Date, dateTo: Date,
   status: choice('running paused completed failed', 'running'),
   lastProcessedUid: Number, totalFound: count, processedCount: count, failedCount: count,
+  newTotal: { type: Number, min: 0 }, newProcessed: count,
   errorMessage: String, startedAt: { type: Date, default: Date.now }, finishedAt: Date
 })
 job.index({ runId: 1 })

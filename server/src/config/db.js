@@ -1,6 +1,19 @@
 import mongoose from 'mongoose'
 import models from './models.js'
 
+async function backfillMailSources(primaryEmail) {
+  const missing = { source_mail: { $in: [null, ''] } }
+  if (!await models.Email.exists(missing)) return
+  const ids = await models.Email.distinct('accountId', missing)
+  const accounts = models.MailAccount.find({ _id: { $in: ids } }).select('email').lean().cursor()
+  for await (const account of accounts) {
+    if (account.email) {
+      await models.Email.updateMany({ ...missing, accountId: account._id }, { $set: { source_mail: account.email } })
+    }
+  }
+  await models.Email.updateMany(missing, { $set: { source_mail: primaryEmail } })
+}
+
 async function connectDatabase(uri, timeout = 10000) {
   try {
     await mongoose.connect(uri, {
@@ -23,4 +36,4 @@ async function connectDatabase(uri, timeout = 10000) {
     throw new Error('DB_UNAVAILABLE')
   }
 }
-export { connectDatabase }
+export { backfillMailSources, connectDatabase }

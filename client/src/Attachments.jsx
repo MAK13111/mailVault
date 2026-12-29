@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, FileText, ChevronRight } from 'lucide-react'
 import { dateTime, status } from './attachmentApi'
 import Viewer from './Viewer'
+import AttachmentSync from './components/AttachmentSync'
 import './attachments.css'
 
 import { useResource, Loading, ErrorNotice } from './Resource'
@@ -52,11 +53,12 @@ function List({ data, page }) {
 }
 
 function CenteredMail({ emailId }) {
+  const navigate = useNavigate()
   const resource = useResource('/emails/' + encodeURIComponent(emailId))
   if (resource.error) return <ErrorNotice resource={resource}/>
   const mail = resource.data
   if (!mail) return <Loading label="email content"/>
-  const missing = (mail.attachments || []).filter(file => file.downloadStatus !== 'done' || !file.fileId)
+  const files = mail.attachments || []
   return <article aria-label="Email content" className="panel mx-auto w-full max-w-3xl p-6 sm:p-8 space-y-5 wrap-anywhere">
     <header className="space-y-2 border-b border-(--outline-variant) pb-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -73,14 +75,21 @@ function CenteredMail({ emailId }) {
       {!!mail.toEmails?.length && <p className="muted text-[13px]">To: {mail.toEmails.join(', ')}</p>}
       {mail.messageId && <p className="font-mono text-xs muted">Message-ID: {mail.messageId}</p>}
     </header>
-    {missing.length > 0 ? (
+    {(mail.hasAttachments || files.length > 0) ? (
       <div className="offline rounded-control p-3 text-[13px] space-y-1">
-        <p className="font-medium">No attachment file is available for preview.</p>
-        <ul className="list-disc pl-5 text-xs">
-          {missing.map(file => <li key={file.id}>
+        {!files.some(file => file.downloadStatus === 'done' && file.fileId) &&
+          <p className="font-medium">No attachment file is available for preview.</p>}
+        <AttachmentSync key={emailId} emailId={emailId} onFinished={result => {
+          const first = result?.available[0]
+          if (first && !result.failed && !result.rejected) {
+            navigate('/attachments/' + encodeURIComponent(first), { replace: true })
+          } else resource.reload()
+        }}/>
+        {files.length > 0 && <ul className="list-disc pl-5 text-xs">
+          {files.map(file => <li key={file.id}>
             <Link className="underline" to={'/attachments/' + encodeURIComponent(file.id)}>{file.originalName || 'Attachment'}</Link> ({status(file)})
           </li>)}
-        </ul>
+        </ul>}
       </div>
     ) : (
       <p className="muted text-xs">No attachment was included with this email.</p>

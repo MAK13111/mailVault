@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { request } from './attachmentApi'
 import { addSkill, departmentCountsMap, parseSkillsInput } from './analysisData'
@@ -20,6 +20,7 @@ function DepartmentCard({ department, count, onSaved }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const saveSkillsButton = useRef(null)
 
   useEffect(() => {
     setSkills(department.requiredSkills || [])
@@ -27,7 +28,8 @@ function DepartmentCard({ department, count, onSaved }) {
     setDescription(department.description || '')
   }, [department.id, department.name, department.description, department.requiredSkills])
 
-  const skillsDirty = !sameSkills(skills, department.requiredSkills || [])
+  const skillsToSave = addSkill(skills, newSkill)
+  const skillsDirty = !sameSkills(skillsToSave, department.requiredSkills || [])
 
   async function patch(body, message) {
     setBusy(true)
@@ -49,9 +51,8 @@ function DepartmentCard({ department, count, onSaved }) {
     }
   }
 
-  function handleAddSkill() {
-    const next = addSkill(skills, newSkill)
-    if (next !== skills) setSkills(next)
+  function commitSkills(value) {
+    setSkills(current => addSkill(current, value))
     setNewSkill('')
   }
 
@@ -119,7 +120,7 @@ function DepartmentCard({ department, count, onSaved }) {
                 type="button"
                 className="skill-remove"
                 aria-label={'Remove ' + skill}
-                onClick={() => setSkills(skills.filter(item => item !== skill))}
+                onClick={() => setSkills(current => current.filter(item => item !== skill))}
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -130,31 +131,37 @@ function DepartmentCard({ department, count, onSaved }) {
       </div>
 
       <div className="space-y-2 pt-3 border-t border-(--outline-variant)">
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            className="analysis-input font-mono text-xs flex-1 min-w-0"
-            placeholder="Add skill..."
-            aria-label={'Add skill to ' + department.name}
-            value={newSkill}
-            onChange={event => setNewSkill(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                handleAddSkill()
-              }
-            }}
-          />
-          <button type="button" className="outline-action shrink-0" onClick={handleAddSkill}>
-            Add
-          </button>
-        </div>
+        <input
+          type="text"
+          className="analysis-input font-mono text-xs w-full"
+          placeholder="e.g. PLC, ROS, SCADA"
+          aria-label={'Add skill to ' + department.name}
+          value={newSkill}
+          onChange={event => {
+            const value = event.target.value
+            if (value.includes(',')) commitSkills(value)
+            else setNewSkill(value)
+          }}
+          onBlur={event => {
+            if (event.relatedTarget !== saveSkillsButton.current) commitSkills(newSkill)
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commitSkills(newSkill)
+            }
+          }}
+        />
 
         <button
           type="button"
           className="save-tinted"
+          ref={saveSkillsButton}
           disabled={busy || !skillsDirty}
-          onClick={() => patch({ requiredSkills: skills }, 'Skills saved.')}
+          onClick={() => {
+            commitSkills(newSkill)
+            patch({ requiredSkills: skillsToSave }, 'Skills saved.')
+          }}
         >
           {busy ? 'Saving...' : 'Save skills'}
         </button>

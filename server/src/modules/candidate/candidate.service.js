@@ -1,6 +1,6 @@
 import Candidate from './candidate.model.js'
 import Department from '../department/department.model.js'
-import { accountId } from '../mailbox/mailbox.service.js'
+import { archiveAccounts } from '../mailbox/mailbox.service.js'
 import { matchMails } from '../category/category.service.js'
 import { mask } from '../brainer/mask.js'
 import { fail } from '../../middlewares/api.js'
@@ -45,7 +45,7 @@ function candidates(config, query) {
 }
 
 async function findCandidates(config, { page, order, filter, receivedAt }) {
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account) return { page, total: 0, items: [] }
   const scope = config.resumeOnly ? { analysisVersion: RESUME_VERSION, ...filter } : filter
   return pageResults(Candidate, [...visibleCandidates(account, scope, receivedAt), ...withDepartment(),
@@ -54,7 +54,7 @@ async function findCandidates(config, { page, order, filter, receivedAt }) {
 
 async function editCandidate(config, id, body) {
   const assigning = Object.hasOwn(body, 'departmentId')
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account) throw fail('NOT_FOUND')
   const match = { _id: objectId(id) }
   const [row] = await Candidate.aggregate(visibleCandidates(account, match))
@@ -76,7 +76,7 @@ async function editCandidate(config, id, body) {
 
 async function rankCandidates(config, body) {
   if (!config.aiEnabled || !config.aiBackfillApproved) throw fail('AI_PAUSED')
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account) return { ranking: [] }
   const rows = await Candidate.aggregate([
     ...visibleCandidates(account, { analysisVersion: RESUME_VERSION }, currentAndPreviousCalendarMonth(config.now?.())),

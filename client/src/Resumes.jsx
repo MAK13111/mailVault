@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { request } from './attachmentApi'
+import { currentMailbox, linkedMailPath } from './connection'
 import {
   PRIORITIES,
   WORK_MODES,
@@ -15,6 +16,7 @@ import {
   splitSkills,
 } from './analysisData'
 import { ErrorNotice, Loading, useResource } from './Resource'
+import AiProgressBar from './AiProgressBar'
 import RoleRanking from './RoleRanking'
 import './analysis.css'
 
@@ -197,6 +199,7 @@ export default function Resumes() {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState(null)
   const [revision, setRevision] = useState(0)
+  const refresh = () => setRevision(n => n + 1)
   const [notice, setNotice] = useState('')
   const [scoring, setScoring] = useState(null)
   const [scoreError, setScoreError] = useState('')
@@ -204,29 +207,37 @@ export default function Resumes() {
   const list = useResource(candidatesPath({ department, priority, workMode, sort, page, ...filters }), revision)
   const departmentsResource = useResource('/departments', revision)
   const stats = useResource('/stats', revision)
+  const scoringStatus = useResource('/ai/score-resumes', revision)
+  const combined = currentMailbox() === 'both'
   const reanalysis = useResource('/ai/reanalyze-resumes', revision)
 
   const ai = stats.data?.analysis?.ai
-  const scoreRun = ai?.scoreRun
-  const scoreActive = Boolean(scoreRun && !scoreRun.completedAt)
-  const reanalysisJob = reanalysis.data?.job
-  const reanalysisActive = Boolean(reanalysisJob && !reanalysisJob.completedAt)
+  const scoreProgress = scoringStatus.data
+  const scoreActive = Boolean(scoreProgress?.active)
+  const scoreCounts = scoreProgress && scoreProgress.scored.toLocaleString('en-IN') +
+    ' of ' + scoreProgress.total.toLocaleString('en-IN') + ' resumes scored'
+  const reanalysisJobs = reanalysis.data?.jobs ?? (reanalysis.data?.job ? [{ job: reanalysis.data.job }] : [])
+  const reanalysisActive = reanalysisJobs.some(({ job }) => !job.completedAt)
   const scoreAllowed = ai?.enabled && ai.pauseReason !== 'BACKLOG_APPROVAL_REQUIRED'
+  const aiWorking = Boolean(ai?.enabled && !ai.pauseReason && ai.pending)
 
   useEffect(() => {
-    if ((!scoreActive && !reanalysisActive) || stats.refreshing || reanalysis.refreshing) return
+    if ((!scoreActive && !reanalysisActive && !aiWorking) || stats.refreshing || scoringStatus.refreshing ||
+      reanalysis.refreshing) return
     const timer = setTimeout(() => setRevision(n => n + 1), 5000)
     return () => clearTimeout(timer)
-  }, [scoreActive, reanalysisActive, stats.refreshing, stats.data, reanalysis.refreshing, reanalysis.data])
+  }, [scoreActive, reanalysisActive, aiWorking, stats.refreshing, stats.data, scoringStatus.refreshing, scoreProgress,
+    reanalysis.refreshing, reanalysis.data])
 
   async function startScoring(action) {
     setScoring(action)
     setScoreError('')
     setNotice('')
     try {
-      await request('/ai/' + action, { method: 'POST' })
-      if (action === 'score-resumes') setNotice('Resume scoring queued. Progress also appears on the Dashboard.')
-      setRevision(n => n + 1)
+      const result = await request('/ai/' + action, { method: 'POST' })
+      if (result.warning) setScoreError(result.warning)
+      if (action === 'score-resumes') setNotice('Resume scoring queued.')
+      refresh()
     } catch (error) {
       setScoreError(error.message)
     } finally {
@@ -277,15 +288,8 @@ export default function Resumes() {
       <section className="panel flex flex-wrap items-center justify-between gap-3 p-4" aria-label="Resume scoring">
         <div>
           <p className="font-semibold">Resume scoring</p>
-          <p className="muted text-sm">Covers this month and last month in Kolkata.</p>
-          {scoreRun && <p role="status" className="mt-1 text-sm">
-            {scoreRunDates(scoreRun)}. {scoreActive ? (ai.pauseReason ? 'Paused' : 'Scoring in progress') : 'Scoring complete'}.
-          </p>}
-          {reanalysisJob && <p role="status" className="mt-1 text-sm">
-            {reanalysisActive ? (ai?.pauseReason ? 'Reanalysis paused' : 'Reanalysis in progress') : 'Reanalysis complete'}.
-            {' '}{reanalysisJob.done} of {reanalysisJob.total} resumes updated.
-            {reanalysisJob.failed > 0 && ` ${reanalysisJob.failed} could not be updated.`}
-          </p>}
+          <p className="muted text-sm">{combined ? 'Scores resumes from both mailboxes for this month and last month in Kolkata.'
+            : 'Covers this month and last month in Kolkata.'}</p>
           {ai && !scoreAllowed && <p className="muted mt-1 text-sm">Enable resume analysis on the server to start scoring.</p>}
           {scoreError && <p role="alert" className="error mt-2 rounded-control p-2 text-sm">{scoreError}</p>}
         </div>
@@ -299,8 +303,35 @@ export default function Resumes() {
             {scoring === 'reanalyze-resumes' ? 'Queuing reanalysis...' : 'Reanalyze All the Resumes'}
           </button>
         </div>
+        {scoringStatus.error && <div className="w-full"><ErrorNotice resource={scoringStatus}/></div>}
+        {!scoreProgress && !scoringStatus.error && <p role="status" className="muted text-sm">Checking resume counts…</p>}
+        {scoreProgress && <div className="w-full text-sm">
+          <p role="status">
+            {(scoreActive || scoreProgress.job) && <>
+              <strong>{scoreActive ? (ai?.pauseReason ? 'Resume scoring paused' : 'Resume scoring in progress') : 'Resume scoring complete'}</strong>
+              {' · '}
+            </>}
+            {scoreRunDates(scoreProgress)}. {scoreCounts} · {scoreProgress.pending.toLocaleString('en-IN')} remaining
+            {scoreProgress.failed > 0 && ' · ' + scoreProgress.failed.toLocaleString('en-IN') + ' failed'}.
+          </p>
+          <progress className="w-full h-2 accent-(--primary)" aria-label="Resume scoring progress" aria-valuetext={scoreCounts}
+            value={scoreProgress.scored} max={scoreProgress.total || 1}/>
+        </div>}
+        {reanalysis.error && <div className="w-full"><ErrorNotice resource={reanalysis}/></div>}
+        {reanalysisJobs.map(({ email, job }) => <div key={job.id} className="w-full text-sm">
+          <p role="status">
+            {email && <><strong>{email}</strong>{' · '}</>}
+            {job.completedAt ? 'Reanalysis complete' : ai?.pauseReason ? 'Reanalysis paused' : 'Reanalysis in progress'}.
+            {' '}{job.done} of {job.total} resumes updated.
+            {job.failed > 0 && ` ${job.failed} could not be updated.`}
+          </p>
+          <progress className="w-full h-2 accent-(--primary)"
+            aria-label={email ? `Resume reanalysis progress for ${email}` : 'Resume reanalysis progress'}
+            value={job.done} max={job.total || 1}/>
+        </div>)}
       </section>
 
+      {ai && <AiProgressBar ai={ai} onRetried={combined ? undefined : refresh}/>}
       <RoleRanking ai={ai} />
 
       <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
@@ -419,25 +450,37 @@ export default function Resumes() {
                   {data.items.map(item => {
                     const { visible, overflow } = splitSkills(item.skills, 3)
                     const rating = formatResumeScore(item.resumeProfile?.overallScore)
+                    const emailId = item.emailIds?.[0]
+                    const name = item.name || 'Unnamed candidate'
+                    const candidate = <>
+                      <span className={item.isViewed ? 'viewed-dot' : 'unviewed-dot'} title={item.isViewed ? 'Viewed' : 'Unviewed'} />
+                      {name}
+                    </>
+                    const candidateClass = 'flex items-center gap-2 text-left font-medium text-sm wrap-anywhere'
                     return (
                       <tr
                         key={item.id}
                         data-selected={row.id === item.id}
                         data-priority={item.priority}
-                        onClick={() => setSelected(item.id)}
+                        onClick={event => {
+                          if (event.target.closest('a')) return
+                          const link = event.currentTarget.querySelector('a')
+                          if (link) link.click()
+                          else setSelected(item.id)
+                        }}
                       >
                         <td>
-                          <button
-                            type="button"
-                            aria-pressed={row.id === item.id}
-                            className="flex items-center gap-2 text-left font-medium text-sm wrap-anywhere"
-                          >
-                            <span
-                              className={item.isViewed ? 'viewed-dot' : 'unviewed-dot'}
-                              title={item.isViewed ? 'Viewed' : 'Unviewed'}
-                            />
-                            {item.name || 'Unnamed candidate'}
-                          </button>
+                          {emailId ? (
+                            <Link to={linkedMailPath(emailId)} target="_blank" rel="noopener noreferrer"
+                              aria-label={name + ' (opens mail in a new tab)'}
+                              className={candidateClass + ' hover:underline'} onClick={() => setSelected(item.id)}>
+                              {candidate}
+                            </Link>
+                          ) : (
+                            <button type="button" className={candidateClass} aria-pressed={row.id === item.id}>
+                              {candidate}
+                            </button>
+                          )}
                         </td>
                         <td className="text-[13px]">{item.department?.name || 'Unassigned'}</td>
                         <td>

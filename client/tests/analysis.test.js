@@ -50,6 +50,7 @@ test('skill parsing and addition deduplicate case-insensitively', () => {
   assert.deepEqual(parseSkillsInput(' PLC, ros, plc , , SCADA '), ['PLC', 'ros', 'SCADA'])
   assert.deepEqual(addSkill(['PLC', 'ROS'], 'plc'), ['PLC', 'ROS'])
   assert.deepEqual(addSkill(['PLC', 'ROS'], ' Arduino '), ['PLC', 'ROS', 'Arduino'])
+  assert.deepEqual(addSkill(['PLC', 'ROS'], ' plc, Arduino , , SCADA, arduino '), ['PLC', 'ROS', 'Arduino', 'SCADA'])
 })
 
 test('aiStatusInfo maps pause reasons clearly', () => {

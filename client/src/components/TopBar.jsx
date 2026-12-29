@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { LockKeyhole, MailCheck, Moon, Sun } from 'lucide-react'
+import { LockKeyhole, LogOut, MailCheck, Moon, Sun } from 'lucide-react'
 import Connection from './Connection'
 
 const tabs = [
@@ -34,7 +34,7 @@ function ThemeToggle() {
   )
 }
 
-export default function TopBar({ onConnection }) {
+export default function TopBar({ onConnection, onSignOut, signingOut, mailbox, mailboxes, onMailboxChange }) {
   return (
     <header className="sticky top-0 z-30 border-b border-(--outline-variant) bg-(--surface-container-lowest) transition-colors">
       <div className="workspace flex flex-wrap items-center gap-x-3 gap-y-2 py-3 min-[1080px]:h-16 min-[1080px]:flex-nowrap min-[1080px]:py-0">
@@ -50,11 +50,28 @@ export default function TopBar({ onConnection }) {
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-[540px]:contents">
           <div className="flex items-center gap-2 max-[540px]:order-2 max-[540px]:w-full">
             <span className="pill read-only"><LockKeyhole size={14} aria-hidden="true" />Read-only</span>
-            <Connection onChange={onConnection} />
+            <Connection key={mailbox} onChange={onConnection} />
           </div>
-          <div className="ml-auto flex"><ThemeToggle /></div>
+          <div className="ml-auto flex gap-1">
+            <ThemeToggle />
+            <button type="button" className="theme-toggle" aria-label="Sign out" title="Sign out"
+              onClick={onSignOut} disabled={signingOut}>
+              <LogOut size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
+      {mailboxes?.length > 1 && <div className="border-t border-(--outline-variant)">
+        <div className="workspace flex justify-end py-2">
+          <label className="flex max-w-full items-center gap-2 text-xs font-medium">
+            Mailbox
+            <select className="analysis-select min-w-0 max-w-full" value={mailbox}
+              onChange={event => onMailboxChange(event.target.value)}>
+              {mailboxes.map(item => <option key={item.id} value={item.id}>{item.email}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>}
     </header>
   )
 }

@@ -16,7 +16,7 @@ async function analysisStats(config, account, now) {
     date: kolkataDate(+now - (6 - index) * day), ...countsFor(categories),
   }))
   const startDate = new Date(days[0].date + 'T00:00:00+05:30')
-  const run = await scoringRun(account)
+  const run = config.archiveMailboxes ? null : await scoringRun(account)
   const [mails, groups] = await Promise.all([
     mailStats(account, startDate, statusScope(config, now, run)),
     account ? Candidate.aggregate([...visibleCandidates(account, config.resumeOnly ? { analysisVersion: RESUME_VERSION } : {}), ...withDepartment(), { $group: {

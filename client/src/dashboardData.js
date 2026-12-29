@@ -13,6 +13,7 @@ export function retryRequest(item) {
   const { path, body } = item.retry
   const options = { method: 'POST' }
   if (item.type === 'mail' && path === '/api/sync' && body?.from && body.from === body.to) {
+    if (item.retry.mailbox) options.mailbox = item.retry.mailbox
     options.headers = { 'Content-Type': 'application/json' }
     options.body = JSON.stringify({ from: body.from, to: body.to })
   } else if (!['download', 'extraction'].includes(item.type) ||

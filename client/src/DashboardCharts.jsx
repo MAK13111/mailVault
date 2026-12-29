@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CircleAlert, ClipboardCheck, Mail, Paperclip, RefreshCw, ScanText, Sparkles } from 'lucide-react'
-import { request } from './attachmentApi'
+import { BadgeCheck, CircleAlert, ClipboardCheck, Mail, Paperclip, ScanText } from 'lucide-react'
 import { percentage } from './dashboardData'
-import { aiStatusInfo, categoryTrendStep, categoryTrendValues, scoreRunDates, usageBarColor } from './analysisData'
+import { categoryTrendStep, categoryTrendValues } from './analysisData'
 import { chartStep } from './dashboardData'
 import './analysis.css'
 
@@ -52,64 +50,6 @@ export function Metrics({ stats }) {
     <Metric label="Failed items" icon={CircleAlert} color="var(--error)" count={stats.failedItems}>
       {stats.failedItems ? 'Review and retry below' : 'No failures to review'}
     </Metric>
-  </section>
-}
-
-export function AiProgressBar({ ai, onRetried }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  if (!ai) return null
-  const info = aiStatusInfo(ai)
-  const usagePercent = ai.dailyLimit ? Math.min(100, (ai.usedToday / ai.dailyLimit) * 100) : 0
-
-  async function retryAi() {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const result = await request('/ai/retry', { method: 'POST' })
-      setNotice('Queued ' + number(result.retried) + ' failed ' + (result.retried === 1 ? 'mail' : 'mails') + ' for retry.')
-      onRetried()
-    } catch (failure) {
-      setError(failure.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const run = ai.scoreRun
-  return <section aria-label="AI analysis progress" className="panel p-5 space-y-3">
-    {run && <p role="status" className="text-sm">
-      <strong>{run.completedAt ? 'Resume scoring complete' : ai.pauseReason ? 'Resume scoring paused' : 'Resume scoring in progress'}</strong>
-      {' ? '}{scoreRunDates(run)}
-    </p>}
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className={'pill ' + info.tone}>
-          <Sparkles size={13} aria-hidden="true"/>{info.label}
-        </span>
-        <p className="text-[13px]">
-          Done: <strong>{number(ai.done)}</strong> &middot; Pending: <strong>{number(ai.pending)}</strong> &middot; Failed: <strong>{number(ai.failed)}</strong>
-        </p>
-        {info.detail && <span className="muted text-xs">{info.detail}</span>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        <span className="font-mono muted">Used today: {number(ai.usedToday)} / {number(ai.dailyLimit)} free requests</span>
-        {ai.failed > 0 && (
-          <button type="button" className="outline-action" disabled={busy} onClick={retryAi}>
-            <RefreshCw size={12} aria-hidden="true"/>
-            {busy ? 'Retrying...' : 'Retry failed AI'}
-          </button>
-        )}
-        <Link to="/categories" className="text-(--primary) font-medium hover:underline">Open categories</Link>
-      </div>
-    </div>
-    <div className="h-2 rounded-full bg-(--surface-container-low) overflow-hidden" role="progressbar" aria-valuenow={ai.usedToday} aria-valuemin={0} aria-valuemax={ai.dailyLimit} aria-label="Daily AI request usage">
-      <div className="h-full rounded-full" style={{ width: usagePercent.toFixed(1) + '%', background: usageBarColor(usagePercent, info.tone === 'error') }}/>
-    </div>
-    {error && <p role="alert" className="error rounded-control p-2 text-xs">{error}</p>}
-    {notice && <p role="status" className="online rounded-control p-2 text-xs">{notice}</p>}
   </section>
 }
 

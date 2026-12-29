@@ -6,7 +6,11 @@ import { validRange } from './mailFilters'
 
 function Progress({ run, disabled, resume }) {
   const paused = run.status === 'paused'
-  const running = run.status === 'running'
+  const total = run.newTotal ?? run.total ?? 0
+  const processed = run.newProcessed ?? run.processed ?? 0
+  const count = processed.toLocaleString('en-IN') + ' of ' + total.toLocaleString('en-IN') +
+    (run.newTotal == null ? ' mails processed' : ' new mails processed')
+  const description = run.discovering ? 'Finding new mails…' : count
   const tone = { paused: 'offline', running: 'read-only', failed: 'error', completed: 'online' }
   return <div className="panel p-4 flex flex-wrap items-center gap-4">
     <span className={'pill ' + tone[run.status]}>
@@ -14,14 +18,16 @@ function Progress({ run, disabled, resume }) {
     </span>
     <div className="grow min-w-0" role="status">
       <p>{paused && <strong>{run.from ? run.from + ' to ' + run.to : 'All dates'} &middot; </strong>}
-        {run.processed} of {run.total} processed &middot; {run.failed} failed
+        {run.mailbox && <strong>{run.mailbox} &middot; </strong>}
+        {description}{!run.discovering && <> &middot; {run.failed.toLocaleString('en-IN')} failed</>}
       </p>
       {run.errorMessage && <p className="muted text-[13px] wrap-anywhere">
         {run.errorMessage === 'CONNECTION_LIMIT' ? 'IMAP connection limit reached. Resume after the server allows a new connection.' : run.errorMessage}
       </p>}
+      {run.warning && <p className="muted text-[13px] wrap-anywhere">{run.warning}</p>}
       {paused && <p className="muted text-[13px]">Saved mail is safe. Resuming skips completed mail and retries failures.</p>}
-      {running && <progress className="w-full h-2 accent-(--primary)" aria-label="Sync progress"
-        value={run.total ? run.processed : undefined} max={run.total || 1}/>}
+      <progress className="w-full h-2 accent-(--primary)" aria-label={paused ? 'Paused sync progress' : 'Sync progress'} aria-valuetext={description}
+        value={run.discovering ? undefined : processed} max={total || 1}/>
     </div>
     {paused && <div className="flex flex-col items-end gap-1 min-w-0">
       <button className="outline-action" disabled={disabled} onClick={resume}>Resume sync</button>
@@ -33,9 +39,10 @@ function Progress({ run, disabled, resume }) {
 export default function SyncControls({ dates, filters, summary, connection, onProgress }) {
   const [revision, setRevision] = useState(0)
   const [sending, setSending] = useState(false)
+  const [startingRun, setStartingRun] = useState(null)
   const [problem, setProblem] = useState('')
   const current = useResource('/sync/current', revision)
-  const run = current.data
+  const run = current.refreshing && startingRun?.revision === revision ? startingRun.run : current.data
   const running = run?.status === 'running'
   const paused = useResource('/sync/paused', [run?.runId, run?.status].join('-'))
   const blocked = sending || running || current.refreshing || !run || connection !== 'online'
@@ -44,10 +51,10 @@ export default function SyncControls({ dates, filters, summary, connection, onPr
   const syncError = run?.errorMessage
 
   useEffect(() => {
-    if (!run || sending) return
+    if (!run || sending || current.refreshing) return
     const timer = setTimeout(() => setRevision(n => n + 1), running ? 2000 : 15000)
     return () => clearTimeout(timer)
-  }, [run, running, sending])
+  }, [run, running, sending, current.refreshing])
 
   useEffect(() => {
     if (running) setProblem('')
@@ -63,10 +70,11 @@ export default function SyncControls({ dates, filters, summary, connection, onPr
     setProblem('')
     setSending(true)
     try {
-      if (id) await request('/sync/' + encodeURIComponent(id) + '/resume', { method: 'POST' })
-      else await request('/sync', {
+      const started = id ? await request('/sync/' + encodeURIComponent(id) + '/resume', { method: 'POST' })
+        : await request('/sync', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dates),
       })
+      setStartingRun({ revision: revision + 1, run: { ...started, discovering: true } })
     } catch (error) {
       setProblem(error.code === 'SYNC_RUNNING' ? 'The server is busy with another operation. Check the current progress before trying again.' : error.message)
     } finally {
@@ -92,7 +100,8 @@ export default function SyncControls({ dates, filters, summary, connection, onPr
     {!run && !current.error && <Loading label="sync status"/>}
     {current.error && <ErrorNotice resource={current}/>}
     {paused.error && <ErrorNotice resource={paused}/>}
-    {run && ['running', 'completed', 'failed'].includes(run.status) && <Progress run={run}/>}
+    {sending ? <Progress run={{ status: 'running', discovering: true }}/>
+      : run && ['running', 'completed', 'failed'].includes(run.status) && <Progress run={run}/>}
     {paused.data?.items.filter(item => !running || item.runId !== run.runId).map(item =>
       <Progress key={item.runId} run={item} disabled={blocked || paused.refreshing} resume={() => sync(item.runId)}/>
     )}

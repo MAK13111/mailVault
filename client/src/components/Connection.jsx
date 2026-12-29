@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CircleAlert, KeyRound, LoaderCircle, Wifi, WifiOff } from 'lucide-react'
-import { checkStatus } from '../connection'
+import { checkStatus, retryDelay } from '../connection'
 
 const states = {
   checking: ['Checking', LoaderCircle, 'checking'],
@@ -23,6 +23,7 @@ export default function Connection({ onChange }) {
     let controller
     let disposed = false
     let credentialsFailed = false
+    let retries = 0
 
     async function refresh() {
       if (credentialsFailed || controller || disposed || document.hidden) return
@@ -41,7 +42,11 @@ export default function Connection({ onChange }) {
       if (disposed) return
       setState(next)
       credentialsFailed = next === 'credentials'
-      if (!credentialsFailed) timer = setTimeout(refresh, 60000)
+      if (next === 'unavailable') timer = setTimeout(refresh, retryDelay(retries++))
+      else {
+        retries = 0
+        if (!credentialsFailed) timer = setTimeout(refresh, 60000)
+      }
     }
 
     const resume = () => {

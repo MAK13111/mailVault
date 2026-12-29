@@ -5,6 +5,11 @@ import { connectionErrors as errors } from '../constants/connection-errors.js'
 const messages = {
   ...errors,
   INVALID_INPUT: [400, 'Invalid request'],
+  AUTH_REQUIRED: [401, 'Sign in to continue'],
+  INVALID_CREDENTIALS: [401, 'Invalid email or password'],
+  ORIGIN_DENIED: [403, 'Request origin is not allowed'],
+  ACCOUNT_EXISTS: [409, 'An account already exists. Sign in to continue.'],
+  AUTH_RATE_LIMIT: [429, 'Too many attempts. Try again shortly.'],
   AI_PAUSED: [503, 'AI processing is paused or temporarily unavailable'],
   AI_JOB_RUNNING: [409, 'A resume analysis job is already running'],
   DAILY_LIMIT: [429, "Today's quota reached."],

@@ -103,10 +103,9 @@ export function parseSkillsInput(text) {
 }
 
 export function addSkill(skills, raw) {
-  const skill = typeof raw === 'string' ? raw.trim() : ''
-  if (!skill) return skills
-  if (skills.some(item => item.toLowerCase() === skill.toLowerCase())) return skills
-  return [...skills, skill]
+  const existing = new Set(skills.map(skill => skill.toLowerCase()))
+  const additions = parseSkillsInput(raw).filter(skill => !existing.has(skill.toLowerCase()))
+  return additions.length ? [...skills, ...additions] : skills
 }
 
 export function aiStatusInfo(ai) {

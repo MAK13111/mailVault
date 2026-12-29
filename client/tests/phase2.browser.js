@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
 
-const headers = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS',
-}
-const respond = (route, json, status = 200) => route.fulfill({ headers, json, status })
+import { browserHeaders } from './browser-headers.js'
 
 export async function checkPhase2(page, url) {
+  const headers = browserHeaders(url)
+  const respond = (route, json, status = 200) => route.fulfill({ headers, json, status })
   await page.setViewportSize({ width: 1280, height: 1024 })
   const calls = []
 
@@ -67,6 +64,8 @@ export async function checkPhase2(page, url) {
   let aiFailed = 2
   let aiEnabled = true
   let scoreRun
+  let resumeCounts = { total: 25, scored: 7, pending: 16, failed: 2 }
+  const scoreDates = { from: '2026-10-31T18:30:00Z', until: '2026-12-31T18:30:00Z' }
   const statsPayload = () => ({
     accountEmail: 'archive@example.org', savedMails: 10, folderCounts: { all: 10, inbox: 8, sent: 2 },
     uniqueFiles: 4, records: 5, duplicates: 1, extracted: 3,
@@ -98,9 +97,12 @@ export async function checkPhase2(page, url) {
   await page.route('**/api/stats', route => respond(route, statsPayload()))
   await page.route('**/api/ai/score-resumes', route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 204 })
+    if (route.request().method() === 'GET') {
+      return respond(route, { job: scoreRun ?? null, active: Boolean(scoreRun && !scoreRun.completedAt), ...scoreDates, ...resumeCounts })
+    }
     assert.equal(route.request().method(), 'POST')
     calls.push(['POST', '/api/ai/score-resumes'])
-    scoreRun = { from: '2026-10-31T18:30:00Z', until: '2026-12-31T18:30:00Z', startedAt: '2026-12-25T12:00:00Z' }
+    scoreRun = { ...scoreDates, startedAt: '2026-12-25T12:00:00Z' }
     return respond(route, scoreRun, 202)
   })
   await page.route('**/api/ai/retry', route => {
@@ -130,22 +132,26 @@ export async function checkPhase2(page, url) {
     mail.analysis = { ...mail.analysis, category: body.category, categorySource: 'user', needsReview: false, confidence: null, status: body.category === 'resume' ? 'pending' : 'done' }
     return respond(route, { emailId: id, ...mail.analysis })
   })
-  await page.route('**/api/emails/m1', route => respond(route, {
+  const resumeMail = {
     id: 'm1', subject: 'Robotics Engineer CV', fromName: 'A. Sharma', fromEmail: 'a@example.com',
     toEmails: ['hr@example.com'], receivedAt: '2026-12-24T03:10:00Z', folder: 'INBOX',
     messageId: '<cv-1@example.com>', processingStatus: 'done', uidValidity: '1', uid: 10,
     bodyText: 'Attached CV for the robotics role.',
     attachments: [{ id: 'att_cv', fileId: 'file_' + 'a'.repeat(64), originalName: 'cv.pdf', downloadStatus: 'done', extractionStatus: 'extracted' }],
-  }))
+  }
+  await page.route('**/api/emails/m1', route => respond(route, resumeMail))
   await page.route('**/api/emails/m3', route => respond(route, {
     id: 'm3', subject: 'Weekly Cloud Digest', fromName: 'Billing', fromEmail: 'billing@example.com',
     receivedAt: '2026-12-22T03:35:00Z', folder: 'INBOX', messageId: '<digest-3@example.com>',
     bodyText: 'Your weekly digest has no attachment.', attachments: [],
   }))
-  await page.route('**/api/emails/m4', route => respond(route, {
+  const bodyOnlyMail = {
     id: 'm4', subject: 'MERN Developer Application', bodyText: 'My resume is in this email body.',
+    fromEmail: 'applicant@example.com', folder: 'INBOX', receivedAt: '2026-12-22T03:10:00Z',
+    processingStatus: 'done', uidValidity: '1', uid: 13,
     attachments: [],
-  }))
+  }
+  await page.route('**/api/emails/m4', route => respond(route, bodyOnlyMail))
   await page.route('**/api/attachments/att_cv', route => respond(route, {
     id: 'att_cv', emailId: 'm1', fileId: 'file_' + 'a'.repeat(64), originalName: 'cv.pdf', extension: 'pdf',
     downloadStatus: 'done', extractionStatus: 'extracted', text: 'PLC ROS SCADA', method: 'pdf_text',
@@ -216,17 +222,13 @@ export async function checkPhase2(page, url) {
     return respond(route, { page: 1, total: items.length, items })
   })
 
-  // 1. Dashboard Phase 2 widgets + Retry failed AI
+  // 1. Dashboard Phase 2 widgets
   await page.goto(url)
-  await page.getByText('Brainer active', { exact: true }).waitFor()
-  await page.getByText('Used today: 44 / 1,000 free requests', { exact: true }).waitFor()
   await page.getByText('7-day category trend', { exact: true }).waitFor()
   await page.getByText('Mails per category', { exact: true }).waitFor()
   await page.getByText('Resumes per department', { exact: true }).waitFor()
   await page.getByText('Candidate priority split', { exact: true }).waitFor()
-  await page.getByRole('button', { name: 'Retry failed AI' }).click()
-  await page.getByText('Queued 2 failed mails for retry.', { exact: true }).waitFor()
-  assert.ok(calls.some(c => c[0] === 'POST' && c[1] === '/api/ai/retry'))
+  assert.equal(await page.getByRole('progressbar').count(), 0)
 
   // 2. Categories page: Open mail with attachment -> 3-col Viewer; Open mail without attachment -> centered mail; override
   await page.locator('nav a[href="/categories"]').click()
@@ -253,26 +255,69 @@ export async function checkPhase2(page, url) {
   // 3. Resumes page: +2 skills chip, mark viewed, department override, body preview, open resume
   await page.locator('nav a[href="/resumes"]').click()
   await page.getByRole('heading', { name: 'Resumes & candidate ranking', exact: true }).waitFor()
+  await page.getByText('Brainer active', { exact: true }).waitFor()
+  await page.getByRole('progressbar', { name: 'Daily AI request usage' }).waitFor()
+  await page.getByText('Used today: 44 / 1,000 free requests', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Retry failed AI' }).click()
+  await page.getByText('Queued 2 failed mails for retry.', { exact: true }).waitFor()
+  assert.ok(calls.some(c => c[0] === 'POST' && c[1] === '/api/ai/retry'))
+  const candidateLink = name => page.getByRole('link', { name: name + ' (opens mail in a new tab)', exact: true })
+  const context = page.context()
+  const popupRoutes = [
+    ['**/api/auth/status', route => respond(route, { accountExists: true, user: { email: 'owner@example.test' } })],
+    ['**/api/status', route => respond(route, { connectionStatus: 'connected' })],
+    ['**/api/emails/m1', route => respond(route, resumeMail)],
+    ['**/api/emails/m4', route => respond(route, bodyOnlyMail)],
+  ]
+  for (const [pattern, handler] of popupRoutes) await context.route(pattern, handler)
+
+  async function openMailTab(trigger, mail, reload = false) {
+    const opened = context.waitForEvent('page')
+    await trigger.click()
+    const tab = await opened
+    try {
+      await tab.getByText(mail.bodyText, { exact: true }).waitFor()
+      assert.equal(new URL(tab.url()).pathname, '/')
+      assert.equal(new URL(tab.url()).searchParams.get('mail'), mail.id)
+      assert.equal(new URL(page.url()).pathname, '/resumes')
+      if (reload) {
+        await tab.reload()
+        await tab.getByText(mail.bodyText, { exact: true }).waitFor()
+      }
+    } finally {
+      await tab.close()
+    }
+  }
+
   const candidateRow = page.getByRole('row', { name: /A. Sharma/ })
   await candidateRow.getByText('+4', { exact: true }).waitFor()
   assert.equal(await candidateRow.locator('.skill-chip:not(.skill-chip-more)').count(), 3)
+  await openMailTab(candidateRow.getByText('Robotics & Automation', { exact: true }), resumeMail, true)
   await page.getByRole('button', { name: 'Worth a look (50-69)', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Low (1-49)', exact: true }).waitFor()
   await page.getByLabel('Received from').fill('2026-12-22')
   await page.getByLabel('Received to').fill('2026-12-22')
   await page.getByRole('button', { name: 'Apply filters' }).click()
-  await page.getByRole('button', { name: 'A. Sharma' }).waitFor({ state: 'hidden' })
-  await page.getByRole('button', { name: 'S. BodyOnly' }).waitFor()
+  await candidateLink('A. Sharma').waitFor({ state: 'hidden' })
+  await candidateLink('S. BodyOnly').waitFor()
   await page.getByRole('button', { name: 'Reset filters' }).click()
-  await page.getByRole('button', { name: 'A. Sharma' }).waitFor()
+  await candidateLink('A. Sharma').waitFor()
+  await page.getByText(/7 of 25 resumes scored · 16 remaining · 2 failed/).waitFor()
   await page.getByRole('button', { name: 'Score resumes from the past 2 months' }).click()
-  await page.getByText(/Scoring in progress/).waitFor()
+  await page.getByText('Resume scoring in progress', { exact: true }).waitFor()
+  const scoringProgress = page.getByRole('progressbar', { name: 'Resume scoring progress' })
+  assert.equal(await scoringProgress.getAttribute('value'), '7')
+  assert.equal(await scoringProgress.getAttribute('max'), '25')
   assert.ok(calls.some(call => call.join('|') === 'POST|/api/ai/score-resumes'))
   scoreRun.completedAt = '2026-12-25T12:01:00Z'
+  resumeCounts = { total: 25, scored: 23, pending: 0, failed: 2 }
+  await page.getByText('Resume scoring complete', { exact: true }).waitFor({ timeout: 10000 })
+  await page.getByText(/23 of 25 resumes scored · 0 remaining · 2 failed/).waitFor()
   await page.locator('nav a[href="/"]').click()
-  await page.getByText('Resume scoring complete', { exact: true }).waitFor()
+  await page.getByText('7-day category trend', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('progressbar').count(), 0)
   await page.locator('nav a[href="/resumes"]').click()
-  await page.getByRole('button', { name: 'A. Sharma' }).waitFor()
+  await candidateLink('A. Sharma').waitFor()
   const inspector = page.getByRole('complementary', { name: 'Candidate details' })
   await inspector.getByText('88 / 100', { exact: true }).waitFor()
   await inspector.getByText('Practical experience', { exact: true }).click()
@@ -286,9 +331,9 @@ export async function checkPhase2(page, url) {
   await page.getByRole('searchbox', { name: 'Skill', exact: true }).fill('PLC')
   await page.getByRole('spinbutton', { name: 'Minimum resume score' }).fill('80')
   await page.getByRole('spinbutton', { name: 'Minimum resume score' }).press('Enter')
-  await page.getByRole('button', { name: 'S. BodyOnly' }).waitFor({ state: 'hidden' })
+  await candidateLink('S. BodyOnly').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Reset filters' }).click()
-  await page.getByRole('button', { name: 'S. BodyOnly' }).waitFor()
+  await candidateLink('S. BodyOnly').waitFor()
 
   await page.getByText('Rank candidates for a role', { exact: true }).click()
   const role = page.getByLabel('Role requirements')
@@ -308,10 +353,11 @@ export async function checkPhase2(page, url) {
   await page.getByText('Marked as viewed.', { exact: true }).waitFor()
   await page.locator('#override-department').selectOption('d_sw')
   await page.getByText('Department updated.', { exact: true }).waitFor()
-  await page.getByRole('button', { name: 'S. BodyOnly' }).click()
+  await openMailTab(candidateLink('S. BodyOnly'), bodyOnlyMail)
   await page.getByRole('button', { name: 'Open resume & OCR text' }).click()
   await page.getByRole('alert').getByText('No linked resume attachment found for this candidate.').waitFor()
-  await page.getByRole('button', { name: 'A. Sharma' }).click()
+  await openMailTab(candidateLink('A. Sharma'), resumeMail)
+  for (const [pattern, handler] of popupRoutes) await context.unroute(pattern, handler)
   await page.getByRole('button', { name: 'Open resume & OCR text' }).click()
   await page.getByRole('heading', { name: 'Attachments & side-by-side viewer', exact: true }).waitFor()
   await page.getByText('Email content', { exact: true }).waitFor()
@@ -329,10 +375,26 @@ export async function checkPhase2(page, url) {
   await page.getByPlaceholder('C, RTOS, STM32, SPI, I2C').fill('C, RTOS')
   await page.getByRole('button', { name: 'Create' }).click()
   await page.getByRole('heading', { name: 'Embedded Firmware', exact: true }).waitFor()
-  await page.getByLabel('Add skill to Embedded Firmware').fill('STM32')
-  await page.getByLabel('Add skill to Embedded Firmware').press('Enter')
-  await page.locator('article', { hasText: 'Embedded Firmware' }).getByRole('button', { name: 'Save skills' }).click()
+  const firmware = page.locator('article', { hasText: 'Embedded Firmware' })
+  const skillInput = firmware.getByLabel('Add skill to Embedded Firmware')
+  await skillInput.fill('STM32, SPI, rtos, , stm32')
+  await firmware.getByRole('button', { name: 'Remove STM32', exact: true }).waitFor()
+  await firmware.getByRole('button', { name: 'Remove SPI', exact: true }).waitFor()
+  await skillInput.fill('I2C')
+  await skillInput.press(',')
+  await firmware.getByRole('button', { name: 'Remove I2C', exact: true }).waitFor()
+  await firmware.getByRole('button', { name: 'Save skills' }).click()
   await page.getByText('Skills saved.', { exact: true }).waitFor()
+  assert.deepEqual(calls.find(call => call[0] === 'PATCH' && call[1] === '/api/departments/d_new')?.[2],
+    { requiredSkills: ['C', 'RTOS', 'STM32', 'SPI', 'I2C'] })
+  await skillInput.fill('UART')
+  const savedWithUart = page.waitForResponse(response => response.url().endsWith('/api/departments/d_new') &&
+    response.request().method() === 'PATCH')
+  await firmware.getByRole('button', { name: 'Save skills' }).click()
+  const saved = await savedWithUart
+  assert.equal(saved.status(), 200)
+  assert.deepEqual(saved.request().postDataJSON(),
+    { requiredSkills: ['C', 'RTOS', 'STM32', 'SPI', 'I2C', 'UART'] })
   await page.locator('article', { hasText: 'Embedded Firmware' }).getByRole('button', { name: 'Deactivate' }).click()
   await page.locator('article', { hasText: 'Embedded Firmware' }).getByText('inactive', { exact: true }).waitFor()
 
@@ -355,7 +417,7 @@ export async function checkPhase2(page, url) {
   await page.getByText('Rank candidates for a role', { exact: true }).press('Enter')
   await page.getByText('Role ranking is paused. Saved profiles are available below.').waitFor()
   assert.ok(await page.getByRole('button', { name: 'Rank candidates', exact: true }).isDisabled())
-  await page.getByRole('button', { name: 'A. Sharma' }).waitFor()
+  await candidateLink('A. Sharma').waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Overflow with mobile ranking panel open')
   console.log('Phase 2 checks passed')
 }

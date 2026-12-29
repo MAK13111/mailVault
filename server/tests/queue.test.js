@@ -51,4 +51,28 @@ test('recover pending downloads once per file, share results, continue after fai
   await restored.idle()
   assert.equal(await Attachment.countDocuments({ extractionStatus: 'extracted' }), 6)
   await restored.stop()
+
+  const started = Promise.withResolvers()
+  const finishFirst = Promise.withResolvers()
+  let attempts = 0
+  const refresh = createQueue({ storagePath: 'Storage' }, async () => {
+    if (++attempts === 1) {
+      started.resolve()
+      await finishFirst.promise
+      return { result }
+    }
+    return { result: { text: 'new text', charCount: 8, method: 'pdf_text' } }
+  })
+  await refresh.reextract(ids[0])
+  await started.promise
+  try {
+    await refresh.reextract(ids[0])
+  } finally {
+    finishFirst.resolve()
+    await refresh.idle()
+    await refresh.stop()
+  }
+  assert.equal(attempts, 2)
+  assert.equal((await ExtractedContent.findOne({ fileId: ids[0] })).text, 'new text')
+  assert.equal(await Attachment.countDocuments({ fileId: ids[0], extractionStatus: 'extracted' }), 3)
 })

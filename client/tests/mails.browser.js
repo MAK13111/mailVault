@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { browserHeaders } from './browser-headers.js'
 
 export async function checkMails(page, url) {
-  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
+  const headers = browserHeaders(url)
   const mails = Array.from({ length: 26 }, (_, index) => ({
     id: String(index), folder: index === 1 ? 'Sent' : 'INBOX', subject: 'Message ' + index,
     fromEmail: 'sender@example.org', receivedAt: '2026-12-23T12:00:00Z',
@@ -48,7 +49,7 @@ export async function checkMails(page, url) {
     if (path.endsWith('/paused')) return respond(route, { items: paused })
     posts.push([path, req.postData()])
     const resume = path.endsWith('/resume')
-    run = { runId: resume ? 'run_two' : 'run_new', status: 'running', total: 12, processed: 4, failed: 1 }
+    run = { runId: resume ? 'run_two' : 'run_new', status: 'running', discovering: true, total: 0, processed: 0, failed: 0 }
     if (resume) paused = paused.filter(item => item.runId !== run.runId)
     if (posts.length === 3) return respond(route, { error: { code: 'SYNC_RUNNING' } }, 409)
     return respond(route, run, 202)
@@ -91,19 +92,25 @@ export async function checkMails(page, url) {
   await page.getByLabel('To', { exact: true }).fill('2026-12-23')
   await text('<mail-1>').waitFor()
   await start.click()
-  await text('4 of 12 processed \u00b7 1 failed').waitFor()
+  const progress = page.getByRole('progressbar', { name: 'Sync progress', exact: true })
+  await text('Finding new mails…').waitFor()
+  assert.equal(await progress.getAttribute('value'), null)
+  run = { ...run, discovering: false, total: 112, processed: 104, newTotal: 12, newProcessed: 4, failed: 1 }
+  await text('4 of 12 new mails processed \u00b7 1 failed').waitFor()
+  assert.equal(await progress.getAttribute('value'), '4')
+  assert.equal(await progress.getAttribute('max'), '12')
   assert.equal(lastQuery.folder, 'sent')
   assert.deepEqual(JSON.parse(posts[0][1]), { from: lastQuery.from, to: lastQuery.to })
   assert.equal(lastQuery.from, '2026-12-23')
   assert.ok(await button('Syncing...').isDisabled())
   assert.ok(await resumes.first().isDisabled())
-  run = { ...run, status: 'completed' }
+  run = { ...run, status: 'completed', newProcessed: 12, failed: 0 }
   await text('completed').waitFor()
   await resumes.last().click()
   await button('Syncing...').waitFor()
   assert.deepEqual(posts[1], ['/api/sync/run_two/resume', null])
   assert.equal(await resumes.count(), 1)
-  run = { ...run, status: 'completed' }
+  run = { ...run, status: 'completed', discovering: false }
   await text('completed').waitFor()
   await button('All').click()
   await start.click()

@@ -121,6 +121,7 @@ async function exists(file, size) {
 }
 
 async function stored(root, record) {
+  if (!record.fileId) return false
   const file = filePath(root, record.fileId, record.extension)
   return await exists(file, record.sizeBytes) && await exists(path.join(path.dirname(file), 'metadata.json'))
 }

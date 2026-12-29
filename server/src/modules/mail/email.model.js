@@ -11,7 +11,8 @@ const createdAt = { type: Date, default: Date.now }
 const uid = { ...required(Number), min: 1, validate: Number.isSafeInteger }
 
 const email = new Schema({
-  accountId: ref('MailAccount'), folder: required(String), uidValidity: required(String), uid,
+  accountId: ref('MailAccount'), source_mail: { type: String, trim: true, lowercase: true },
+  folder: required(String), uidValidity: required(String), uid,
   direction: choice('received sent'), messageId: { type: String, default: '' },
   inReplyTo: String, references: [String], fromName: String, fromEmail: String,
   toEmails: [String], ccEmails: [String], subject: { type: String, default: '' },
@@ -23,6 +24,7 @@ const email = new Schema({
   },
   bulkHeadersNotFoundAt: Date,
   wasUnread: Boolean, failureStage: { type: String, enum: ['mail', 'attachment'] },
+  lastSyncRunId: { type: String, select: false },
   hasAttachments: { type: Boolean, default: false },
   processingStatus: choice('pending done failed', 'pending'), createdAt
 })

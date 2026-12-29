@@ -4,6 +4,7 @@ import { Paperclip, Search } from 'lucide-react'
 import { dateTime, status } from './attachmentApi'
 import { presetDates, fileCounts, mailPath, unreadLabel, validRange } from './mailFilters'
 import { ErrorNotice, Loading, useResource } from './Resource'
+import AttachmentSync from './components/AttachmentSync'
 import SyncControls from './SyncControls'
 import './mails.css'
 
@@ -16,7 +17,7 @@ const title = 'All saved mails & read activity'
 const folderName = mail => mail.folder === 'INBOX' ? 'Inbox' : mail.folder
 const subject = mail => mail.subject || '(No subject)'
 
-function MailDetail({ emailId, fileCounts: counts, version }) {
+function MailDetail({ emailId, fileCounts: counts, version, refreshList }) {
   const resource = useResource(emailId ? '/emails/' + encodeURIComponent(emailId) : null, version)
   if (resource.error) return <ErrorNotice resource={resource}/>
   const mail = resource.data
@@ -30,6 +31,7 @@ function MailDetail({ emailId, fileCounts: counts, version }) {
     <div>
       <h2 className="text-base font-semibold">{subject(mail)}</h2>
       <p className="muted text-[13px] mt-1">From: {mail.fromName} {mail.fromEmail}</p>
+      {mail.source_mail && <p className="muted text-[13px]">Source mailbox: {mail.source_mail}</p>}
       <p className="muted text-[13px]">Received: {dateTime.format(new Date(mail.receivedAt))} IST</p>
     </div>
     <dl className="mail-identity">
@@ -39,8 +41,9 @@ function MailDetail({ emailId, fileCounts: counts, version }) {
       {!!mail.references?.length && <><dt>References</dt><dd>{mail.references.join(' ')}</dd></>}
     </dl>
     <p tabIndex={0} aria-label="Plain mail text" className="whitespace-pre-wrap overflow-auto max-h-80 text-[13px]">{mail.bodyText || 'No plain text available.'}</p>
-    {!!mail.attachments.length && <section className="space-y-2">
+    {(mail.hasAttachments || mail.attachments.length > 0) && <section className="space-y-2">
       <h3 className="font-medium">Attachments {counts && <span className="muted text-xs">({fileCounts(counts)} saved)</span>}</h3>
+      <AttachmentSync key={emailId} emailId={emailId} onFinished={() => { resource.reload(); refreshList?.() }}/>
       {mail.attachments.map(file => <Link key={file.id} to={'/attachments/' + file.id} className="mail-file">
         <Paperclip size={15} className="shrink-0"/><span>{file.originalName}</span>
         <span className="text-xs ml-auto">{status(file)}</span>
@@ -49,7 +52,15 @@ function MailDetail({ emailId, fileCounts: counts, version }) {
   </aside>
 }
 
-function MailTable({ data, page, changePage, version, initialSelected }) {
+export function LinkedMail({ emailId }) {
+  return <section className="mx-auto max-w-3xl space-y-4">
+    <title>Saved mail | MailVault</title>
+    <h1>Saved mail</h1>
+    <MailDetail emailId={emailId}/>
+  </section>
+}
+
+function MailTable({ data, page, changePage, version, initialSelected, refreshList }) {
   const [selected, setSelected] = useState(initialSelected || null)
   const row = data.items.find(item => item.id === selected) || (selected === initialSelected && initialSelected ? null : data.items[0])
   const detailId = row?.id || selected || data.items[0]?.id
@@ -67,12 +78,13 @@ function MailTable({ data, page, changePage, version, initialSelected }) {
     </div> : <div className="panel min-w-0">
       <div className="overflow-auto" tabIndex={0} role="region" aria-label="Saved mail table">
         <table className="mail-table">
-          <thead><tr><th>Subject &amp; Sender</th><th>Folder</th><th>Server state</th><th>Files</th><th>Received (IST)</th></tr></thead>
+          <thead><tr><th>Subject &amp; Sender</th><th>Source mailbox</th><th>Folder</th><th>Server state</th><th>Files</th><th>Received (IST)</th></tr></thead>
           <tbody>{data.items.map(mail => <tr key={mail.id} data-selected={detailId === mail.id} onClick={() => setSelected(mail.id)}>
             <td>
               <button aria-pressed={detailId === mail.id} className="block text-left font-medium text-sm wrap-anywhere">{subject(mail)}</button>
               <span className="muted wrap-anywhere">{mail.fromName || mail.fromEmail}</span>
             </td>
+            <td className="wrap-anywhere">{mail.source_mail || '—'}</td>
             <td>{folderName(mail)}</td>
             <td><span className={'pill whitespace-nowrap ' + (mail.wasUnread ? 'read-only' : 'checking')}>{unreadLabel(mail.wasUnread)}</span></td>
             <td className="font-mono text-xs whitespace-nowrap">{fileCounts(mail.fileCounts)}</td>
@@ -86,7 +98,7 @@ function MailTable({ data, page, changePage, version, initialSelected }) {
         <button className="outline-action" disabled={page >= pages} onClick={() => changePage(page + 1)}>Next</button>
       </footer>}
     </div>}
-    <MailDetail emailId={detailId} fileCounts={row?.fileCounts} version={version}/>
+    <MailDetail emailId={detailId} fileCounts={row?.fileCounts} version={version} refreshList={refreshList}/>
   </div>
 }
 
@@ -156,7 +168,7 @@ export default function Mails({ connection }) {
       </label>
     </div>
     {path && (resource.error ? <ErrorNotice resource={resource}/> : data
-      ? <MailTable data={data} page={page} changePage={setPage} version={version} initialSelected={linkedId}/>
+      ? <MailTable data={data} page={page} changePage={setPage} version={version} initialSelected={linkedId} refreshList={resource.reload}/>
       : <Loading label="mail"/>)}
   </section>
 }

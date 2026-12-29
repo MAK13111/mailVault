@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { BadgeCheck, RefreshCw } from 'lucide-react'
 import { request } from './attachmentApi'
 import { ErrorNotice, Loading, useResource } from './Resource'
-import { AiProgressBar, AnalysisCharts, Charts, Metrics } from './DashboardCharts'
+import { AnalysisCharts, Charts, Metrics } from './DashboardCharts'
 import { retryRequest } from './dashboardData'
 import './dashboard.css'
 
@@ -14,12 +14,14 @@ function Failures({ items, connection, refresh, refreshing }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [watch, setWatch] = useState(false)
+  const [watchedMailbox, setWatchedMailbox] = useState()
   const [poll, setPoll] = useState(0)
-  function followSync() {
+  function followSync(mailbox) {
+    setWatchedMailbox(mailbox)
     setPoll(n => n + 1)
     setWatch(true)
   }
-  const progress = useResource(watch ? '/sync/current' : null, poll)
+  const progress = useResource(watch ? '/sync/current' : null, poll, watchedMailbox)
   const run = progress.data
 
   useEffect(() => {
@@ -42,7 +44,7 @@ function Failures({ items, connection, refresh, refreshing }) {
     try {
       await request(...retryRequest(item))
       if (item.type === 'mail') {
-        followSync()
+        followSync(item.retry.mailbox)
         setNotice('Sync started for ' + item.retry.body.from + '.')
       } else {
         setNotice('Retry accepted for ' + item.originalName + '.')
@@ -50,7 +52,7 @@ function Failures({ items, connection, refresh, refreshing }) {
       refresh()
     } catch (failure) {
       setError(failure.message)
-      if (failure.code === 'SYNC_RUNNING') followSync()
+      if (failure.code === 'SYNC_RUNNING') followSync(item.retry.mailbox)
     } finally {
       setActive(null)
     }
@@ -98,8 +100,7 @@ export default function Dashboard({ connection }) {
     window.scrollTo(0, 0)
   }, [])
   useEffect(() => {
-    const run = stats?.analysis?.ai?.scoreRun
-    if ((!stats?.extraction.queued && !(run && !run.completedAt)) || resource.refreshing) return
+    if (!stats?.extraction.queued || resource.refreshing) return
     const timer = setTimeout(refresh, 5000)
     return () => clearTimeout(timer)
   }, [stats, resource.refreshing, refresh])
@@ -125,7 +126,6 @@ export default function Dashboard({ connection }) {
     {resource.error ? <ErrorNotice resource={resource}/> : !stats ? <Loading label="dashboard"/> : <>
       {!stats.savedMails && <p className="panel p-5">No saved mail yet. <Link className="underline" to="/mails">Choose dates and start a sync</Link></p>}
       <Metrics stats={stats}/>
-      {analysis && <AiProgressBar ai={analysis.ai} onRetried={refresh}/>}
       {analysis && <AnalysisCharts analysis={analysis}/>}
       <Charts stats={stats}/>
       <Failures items={stats.needsAttention} connection={connection} refresh={refresh} refreshing={resource.refreshing}/>

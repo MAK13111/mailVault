@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { createBrainer } from '../src/modules/brainer/brainer.service.js'
 import { readConfig } from '../src/config/env.js'
 
@@ -293,6 +294,37 @@ test('a resume request without attachment identity does not call a model or cons
     context: { text: 'Synthetic resume fixture' } }), { code: 'ATTACHMENT_REQUIRED' })
   assert.equal(h.calls.filter(call => call.body).length, 0)
   assert.deepEqual(h.rows, [])
+})
+
+test('resume completions overlap while request starts stay spaced and within the daily limit', async () => {
+  const gate = Promise.withResolvers()
+  const section = { items: ['PLC'], reason: 'Fixture experience', score: 71 }
+  const sections = Object.fromEntries(['skills', 'strengths', 'experience', 'projects', 'industryRelevance']
+    .map(key => [key, section]))
+  const output = { candidates: [{ name: 'Example', experienceYears: 2, departmentId: null,
+    workMode: 'not_stated', fieldWork: 'not_stated', workLocation: null, overallScore: 71, sections }] }
+  const h = harness({ config: { aiDailyLimit: 4 }, async completion() {
+    await gate.promise
+    return answer(JSON.stringify(output))
+  } })
+  await h.brainer.start()
+  const score = fileId => h.brainer.run({
+    task: 'analyze_resume_document', emailId, accountId: emailId, fileId, context: { text: 'Fixture resume' },
+  })
+  const results = Promise.allSettled(['a', 'a', 'b', 'c', 'd', 'e'].map(score))
+  await nextTurn()
+  const inFlight = h.calls.filter(call => call.body)
+  gate.resolve()
+  const finished = await results
+  assert.equal(inFlight.length, 3)
+  assert.equal(finished[0].value.requestId, finished[1].value.requestId)
+  assert.deepEqual(finished.map(result => result.status), [
+    'fulfilled', 'fulfilled', 'fulfilled', 'fulfilled', 'fulfilled', 'rejected',
+  ])
+  assert.equal(finished[5].reason.code, 'DAILY_LIMIT')
+  assert.deepEqual(h.rows.map(row => row.fileId), ['a', 'b', 'c', 'd'])
+  const starts = h.calls.filter(call => call.body).map(call => call.time)
+  assert.ok(starts.slice(1).every((time, index) => time - starts[index] >= 3000))
 })
 
 test('consecutive AI requests contain only the current prompt and input', async () => {

@@ -6,7 +6,7 @@ import mongoMemoryServer from 'mongodb-memory-server-core'
 import { once } from 'node:events'
 import { Readable } from 'node:stream'
 import { setTimeout as wait } from 'node:timers/promises'
-import { createApp } from '../src/scripts/server.js'
+import { createApp } from './test-app.js'
 import { recoverRuns } from '../src/modules/sync/sync.service.js'
 import { Email, SyncJob, MailAccount } from '../src/config/models.js'
 
@@ -29,6 +29,7 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   let auth = 'connected'
   let bad = 0, quota = false
   let sentPath = 'Localized Sent'
+  let progressAtFirstFetch
   const services = {
     isReachable: async () => true, databaseAvailable: async () => true,
     verifyLogin: async () => auth, delay: async ms => waits.push(ms),
@@ -64,6 +65,9 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
           assert.equal(options.uid, true)
           if (interrupt && uid === 41) offline = true
           online()
+          if (config.syncSentEnabled && !progressAtFirstFetch) {
+            progressAtFirstFetch = await request('/current', null, 200)
+          }
           fetched.push(uid)
           const id = uid > 202 ? uid : uid - shift
           assert.deepEqual(query.headers, ['references', 'list-unsubscribe', 'list-id', 'precedence', 'auto-submitted'])
@@ -120,6 +124,8 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   const paused = await finish()
   assert.equal(paused.status, 'paused')
   assert.equal(paused.processed, 40)
+  assert.equal(paused.newTotal, 100)
+  assert.equal(paused.newProcessed, 40)
   assert.equal(paused.errorMessage, 'Something went wrong. If you are a developer, check the console.')
   assert.deepEqual(waits, Array(10).fill(10000))
   assert.equal(await Email.countDocuments(), 40)
@@ -130,11 +136,16 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   const completed = await finish()
   assert.equal(completed.status, 'completed')
   assert.equal(completed.processed, 100)
+  assert.equal(completed.newTotal, 90)
+  assert.equal(completed.newProcessed, 90)
   assert.equal(await Email.countDocuments({ processingStatus: 'done' }), 100)
   assert.equal(new Set(fetched).size, 100)
   assert.equal(fetched.length, 100)
   await request('', all, 202)
-  assert.equal((await finish()).processed, 100)
+  const repeated = await finish()
+  assert.equal(repeated.processed, 100)
+  assert.equal(repeated.newTotal, 0)
+  assert.equal(repeated.newProcessed, 0)
   assert.equal(fetched.length, 100)
   const saved = await Email.findOne({ uid: 1 })
   assert.equal(saved.inReplyTo, '<parent@test>')
@@ -146,6 +157,9 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   config.syncSentEnabled = true
   await request('', all, 202)
   assert.equal((await finish()).total, 3)
+  assert.equal(progressAtFirstFetch.newTotal, 3)
+  assert.equal(progressAtFirstFetch.newProcessed, 0)
+  assert.equal(progressAtFirstFetch.discovering, undefined)
   assert.deepEqual(opened.slice(-2), ['INBOX', 'Localized Sent'])
   assert.equal(await Email.countDocuments(), 101)
   assert.equal(await Email.countDocuments({ uidValidity: '2' }), 3)
@@ -156,6 +170,8 @@ test('AC3 disconnect at 40/100, resume, rollover and failure recovery', { timeou
   await request('', all, 202)
   const failedMail = await finish()
   assert.equal(failedMail.status, 'failed')
+  assert.equal(failedMail.newTotal, 2)
+  assert.equal(failedMail.newProcessed, 1)
   assert.equal(failedMail.failed, 1)
   assert.equal(fetched.slice(beforeBadMail).filter(uid => uid === 203).length, 11)
   assert.equal(fetched.slice(beforeBadMail).filter(uid => uid === 204).length, 1)

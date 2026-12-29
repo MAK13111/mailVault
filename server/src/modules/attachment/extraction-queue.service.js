@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { isResume } from '../../utils/resume-screen.js'
 import Attachment from './attachment.model.js'
 import ExtractedContent from './extracted-content.model.js'
 import { filePath } from './storage.service.js'
@@ -10,11 +12,13 @@ function createQueue(config, reader = runReader) {
 
   async function processFile(fileId) {
     const filter = { fileId, downloadStatus: 'done' }
-    const record = await Attachment.findOne({ ...filter, extractionStatus: 'not_extracted' }).lean()
+    const record = await Attachment.findOne({ ...filter, extractionStatus: 'not_extracted' })
+      .select('+extractionRunId').sort({ extractionRunId: -1 }).lean()
     if (!record) return
+    const runId = record.extractionRunId
     let error = ''
-    if (!await ExtractedContent.exists({ fileId })) {
-      const failed = await Attachment.findOne({ ...filter, extractionStatus: 'failed' }).lean()
+    if (runId || !await ExtractedContent.exists({ fileId })) {
+      const failed = !runId && await Attachment.findOne({ ...filter, extractionStatus: 'failed' }).lean()
       if (failed) error = failed.extractionError || 'Extraction failed'
       else {
         const file = filePath(config.storagePath, fileId, record.extension)
@@ -25,13 +29,29 @@ function createQueue(config, reader = runReader) {
           response = { error: 'Document reader stopped unexpectedly' }
         }
         if (response.error) error = response.error
-        else await ExtractedContent.updateOne({ fileId },
-          { $setOnInsert: { fileId, ...response.result, extractedAt: new Date() } }, { upsert: true })
+        else {
+          const fields = { fileId, ...response.result, resumeEligible: isResume(response.result.text), extractedAt: new Date() }
+          const update = runId
+            ? { $set: fields, ...(fields.ocrConfidence === undefined && { $unset: { ocrConfidence: 1 } }) }
+            : { $setOnInsert: fields }
+          await ExtractedContent.updateOne({ fileId }, update, { upsert: true, runValidators: true })
+        }
       }
     }
-    await Attachment.updateMany(filter, {
-      extractionStatus: error ? 'failed' : 'extracted', extractionError: error
+    // A newer request stays queued even if this reader finishes after it arrives.
+    const unmarked = { extractionRunId: { $exists: false } }
+    const generation = runId ? { $or: [unmarked, { extractionRunId: runId }] } : unmarked
+    await Attachment.updateMany({ ...filter, ...generation }, {
+      $set: { extractionStatus: error ? 'failed' : 'extracted', extractionError: error },
+      $unset: { extractionRunId: 1 },
     })
+  }
+
+  async function reextract(fileId) {
+    await Attachment.updateMany({ fileId, downloadStatus: 'done' }, {
+      $set: { extractionRunId: randomUUID(), extractionStatus: 'not_extracted', extractionError: '' },
+    })
+    enqueue(fileId)
   }
 
   async function drain() {
@@ -74,6 +94,6 @@ function createQueue(config, reader = runReader) {
     await idle()
   }
 
-  return { enqueue, recover, idle, stop }
+  return { enqueue, reextract, recover, idle, stop }
 }
 export { createQueue }

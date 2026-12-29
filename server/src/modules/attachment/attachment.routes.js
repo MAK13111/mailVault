@@ -8,11 +8,12 @@ const { Router } = express
 
 export default function attachmentRoutes(config, services, exclusive) {
   const router = Router()
-  const { list, detail, file, retry } = attachmentController(config, services, exclusive)
+  const { list, detail, file, retry, syncMail } = attachmentController(config, services, exclusive)
   router.param('id', validId)
   router.get('/attachments', validateQuery(pageOf), list)
   router.get('/attachments/:id', detail)
   router.get('/files/:fileId', validateParams(storedFileParam, 'Invalid file ID'), file)
   router.post('/attachments/:id/retry', retry)
+  router.post('/emails/:id/attachments/sync', syncMail)
   return router
 }

@@ -16,7 +16,7 @@ const attachment = new Schema({
   sizeBytes: { type: Number, min: 0 }, sha256: String,
   downloadStatus: choice('pending done failed rejected', 'pending'), downloadError: String,
   extractionStatus: choice('not_extracted extracted failed', 'not_extracted'),
-  extractionError: String, createdAt
+  extractionError: String, extractionRunId: { type: String, select: false }, createdAt
 })
 attachment.index({ emailId: 1, partId: 1 }, { unique: true })
 attachment.index({ sha256: 1 })

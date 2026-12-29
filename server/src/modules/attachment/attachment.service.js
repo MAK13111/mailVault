@@ -3,7 +3,7 @@ import path from 'node:path'
 import Email from '../mail/email.model.js'
 import Attachment from './attachment.model.js'
 import ExtractedContent from './extracted-content.model.js'
-import { accountId } from '../mailbox/mailbox.service.js'
+import { archiveAccounts } from '../mailbox/mailbox.service.js'
 import { fail } from '../../middlewares/api.js'
 import { publicRecord } from '../../utils/public-record.js'
 import { filePath, storagePath } from './storage.service.js'
@@ -19,7 +19,7 @@ const mailAttachmentRecords = {
 }
 
 async function attachments(config, page) {
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account) return { page, total: 0, items: [] }
   const [result] = await Email.aggregate([
     { $match: { accountId: account, hasAttachments: true } },
@@ -45,7 +45,8 @@ async function attachments(config, page) {
 async function findPart(config, id) {
   const part = await Attachment.findById(id).lean()
   if (!part) throw fail('NOT_FOUND')
-  const mail = await Email.findOne({ _id: part.emailId, accountId: await accountId(config) })
+  const account = await archiveAccounts(config)
+  const mail = account && await Email.findOne({ _id: part.emailId, accountId: account })
     .select('-bodyText').lean()
   if (!mail) throw fail('NOT_FOUND')
   return { part, mail }
@@ -72,7 +73,7 @@ async function checkedPath(root, part) {
 }
 
 async function rawFile(config, fileId, res) {
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   const parts = await Attachment.find({ fileId, downloadStatus: 'done' }).select('emailId extension sizeBytes fileId').lean()
   if (!parts.length || !account || !await Email.exists({ accountId: account, _id: { $in: parts.map(p => p.emailId) } })) {
     throw fail('NOT_FOUND')

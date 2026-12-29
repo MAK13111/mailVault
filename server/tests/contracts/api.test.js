@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../../src/app.js'
+import { createApp } from '../test-app.js'
 
 const origin = 'http://127.0.0.1:5173'
 const config = { aiEnabled: false, aiBackfillApproved: false }

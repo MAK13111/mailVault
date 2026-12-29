@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Copy, Download, ExternalLink } from 'lucide-react'
-import { apiBase } from './connection'
+import { apiFetch, apiUrl } from './connection'
 import { dateTime, request, lowConfidence, status } from './attachmentApi'
 import { ErrorNotice, Loading, useResource } from './Resource'
+import AttachmentSync from './components/AttachmentSync'
 
 function MailPane({ emailId }) {
   const resource = useResource(emailId ? '/emails/' + encodeURIComponent(emailId) : null)
@@ -42,15 +43,16 @@ function Preview({ file }) {
   const [url, setUrl] = useState('')
   const [ready, setReady] = useState(false)
   const frame = useRef(null)
-  const raw = file.downloadStatus === 'done' && file.fileId && apiBase + '/files/' + encodeURIComponent(file.fileId)
+  const filePath = file.downloadStatus === 'done' && file.fileId && '/files/' + encodeURIComponent(file.fileId)
+  const raw = filePath && apiUrl(filePath)
   const type = file.extension
   useEffect(() => {
-    if (!raw || type === 'doc') return
+    if (!filePath || type === 'doc') return
     const controller = new AbortController()
     const { signal } = controller
     let blobUrl
     async function load() {
-      const response = await fetch(raw, { signal })
+      const response = await apiFetch(filePath, { signal })
       if (!response.ok) throw new Error('File unavailable')
       const bytes = await response.arrayBuffer()
       if (signal.aborted) return
@@ -69,7 +71,7 @@ function Preview({ file }) {
       controller.abort()
       if (blobUrl) URL.revokeObjectURL(blobUrl)
     }
-  }, [raw, type, attempt])
+  }, [filePath, type, attempt])
   const unavailable = !raw || type === 'doc'
   return <div className="viewer-pane viewer-pane-preview">
     <div className="pane-heading"><span>Original file preview</span>
@@ -109,6 +111,7 @@ function TextPane({ file }) {
 export default function Viewer({ file, path, refresh, badge }) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const [previewVersion, setPreviewVersion] = useState(0)
   const label = status(file)
   const download = label === 'Download failed'
   const retryable = download || label === 'Extraction failed'
@@ -137,6 +140,10 @@ export default function Viewer({ file, path, refresh, badge }) {
       <div className="flex gap-2 ml-auto flex-wrap">{badge}
         {file.method && <span className={'pill ' + (file.method === 'ocr' && Number.isFinite(file.ocrConfidence) ? (file.ocrConfidence < 50 ? 'error' : file.ocrConfidence < 80 ? 'offline' : 'online') : 'read-only')}>{file.method === 'ocr' ? 'OCR' + (file.ocrConfidence == null ? '' : ' ' + file.ocrConfidence + '%') : 'Direct'}</span>}
       </div>
+      {file.emailId && <AttachmentSync emailId={file.emailId} onFinished={result => {
+        if (result?.available.includes(file.id)) setPreviewVersion(value => value + 1)
+        refresh()
+      }}/>}
     </header>
     {(retryable || label === 'Rejected') && <div className="error flex items-center flex-wrap gap-4 px-6 py-3 wrap-anywhere" role="alert">
       {file.downloadError || file.extractionError || label}
@@ -145,6 +152,6 @@ export default function Viewer({ file, path, refresh, badge }) {
       </button>}
       {failure}
     </div>}
-    <div className="viewer-grid"><MailPane emailId={file.emailId}/><Preview key={file.fileId} file={file}/><TextPane file={file}/></div>
+    <div className="viewer-grid"><MailPane emailId={file.emailId}/><Preview key={file.fileId + ':' + previewVersion} file={file}/><TextPane file={file}/></div>
   </article>
 }

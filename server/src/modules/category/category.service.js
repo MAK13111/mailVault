@@ -1,6 +1,6 @@
 import Email from '../mail/email.model.js'
 import MailAnalysis from './mail-analysis.model.js'
-import { accountId } from '../mailbox/mailbox.service.js'
+import { archiveAccounts } from '../mailbox/mailbox.service.js'
 import { fail } from '../../middlewares/api.js'
 import { pageResults } from '../../utils/analysis-input.js'
 import { RESUME_VERSION } from '../brainer/prompts.js'
@@ -27,7 +27,7 @@ function matchMails(account) {
 }
 
 async function categorized(config, { page, category, review, q }) {
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account) return { page, total: 0, items: [] }
   const filter = { 'analysis.category': category ?? { $in: categories } }
   if (review === 'true') filter['analysis.needsReview'] = true
@@ -38,12 +38,12 @@ async function categorized(config, { page, category, review, q }) {
     filter.$or = ['subject', 'fromName', 'fromEmail', 'messageId'].map(key => ({ [key]: literal }))
   }
   return pageResults(Email, [...matchMails(account), { $match: filter }, {
-    $project: { subject: 1, fromName: 1, fromEmail: 1, receivedAt: 1, folder: 1, analysis: 1 },
+    $project: { subject: 1, fromName: 1, fromEmail: 1, receivedAt: 1, folder: 1, source_mail: 1, analysis: 1 },
   }], { receivedAt: -1, _id: -1 }, page, ({ _id, ...row }) => ({ id: String(_id), ...row }))
 }
 
 async function writeManualCategory(config, emailId, category) {
-  const account = await accountId(config)
+  const account = await archiveAccounts(config)
   if (!account || !await Email.exists({ _id: emailId, accountId: account, direction: 'received' })) return null
   return MailAnalysis.findOneAndUpdate({ emailId }, {
     $setOnInsert: { status: 'pending' },
@@ -53,7 +53,7 @@ async function writeManualCategory(config, emailId, category) {
 }
 
 async function correctCategory(config, id, { category }) {
-  const analysis = config.aiQueue
+  const analysis = config.aiQueue && !config.archiveMailboxes
     ? await config.aiQueue.correctCategory(id, category)
     : await writeManualCategory(config, id, category)
   if (!analysis) throw fail('NOT_FOUND')

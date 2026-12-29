@@ -7,7 +7,7 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import mongoose from 'mongoose'
 import mongoMemoryServer from 'mongodb-memory-server-core'
-import { createApp } from '../src/scripts/server.js'
+import { createApp } from './test-app.js'
 import { MailAccount, Email, Attachment, ExtractedContent, SyncJob } from '../src/config/models.js'
 import { kolkataDate, parseRange } from '../src/utils/dates.js'
 

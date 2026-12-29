@@ -19,6 +19,12 @@ MailVault archives IMAP mail read-only, extracts text from supported attachments
 
 Storage paths resolve relative to server/. OCR_ENABLED and SYNC_SENT_ENABLED default to true.
 
+To add a second mailbox, set `MAIL_USER_2` and `MAIL_PASSWORD_2` in `server/.env`. Set `IMAP_HOST_2` and `IMAP_PORT_2` for a different server, and `IMAP_SENT_FOLDER_2` if its Sent folder needs an explicit path. Restart the server and use the Mailbox selector to sync and browse each account. Startup fills the `source_mail` field on existing messages using their saved mailbox address or the primary address for unlinked records.
+
+Open MailVault to create the single archive owner account on first use. After setup, signed-out visitors see the sign-in screen. Set `FRONTEND_ORIGIN` to the exact browser origin. For HTTPS deployments, serve the frontend and API on the same site so the browser can keep the session cookie. If a reverse proxy exposes the API under the frontend origin, set the frontend's `VITE_API_BASE_URL` to `/api`.
+
+For `npm run smoke:local`, provide the test archive owner's email and password through the `SMOKE_APP_EMAIL` and `SMOKE_APP_PASSWORD` environment variables for the process running the smoke check.
+
 ## Pull request checks
 
 Run `npm ci`, `npm run lint`, and `npm test`. `npm test` runs the Node characterization and integration suite followed by the Vitest HTTP contracts. Run `npm run test:contracts` for the fake-service HTTP checks on their own. CI also runs the loopback IMAP and native reader checks, the dedicated OCR acceptance test, the rollback test, and the dependency audit.

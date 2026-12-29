@@ -4,7 +4,7 @@ import mongoose from 'mongoose'
 import MailAccount from '../mailbox/mail-account.model.js'
 import SyncJob from './sync-job.model.js'
 import { checkConnection } from '../status/status.service.js'
-import { syncFolder } from './sync-folder.service.js'
+import { discoverFolder, syncFolder } from './sync-folder.service.js'
 import { mailboxFilter, accountId } from '../mailbox/mailbox.service.js'
 import { kolkataDate } from '../../utils/dates.js'
 import { createClient, loginError } from '../mailbox/mailbox-imap.js'
@@ -12,6 +12,35 @@ import { createClient, loginError } from '../mailbox/mailbox-imap.js'
 const retryLimit = 10
 const retryInterval = 10000
 const syncFailureMessage = 'Something went wrong. If you are a developer, check the console.'
+
+function successfulNewMails(job) {
+  // The stored count includes failed attempts from the same folder.
+  return job.newTotal == null ? 0 : job.newProcessed - job.failedCount
+}
+
+async function syncJobs(client, jobs, config) {
+  const plans = []
+  let selectedFolder
+  let failure
+  for (const job of jobs) {
+    try {
+      const plan = await discoverFolder(client, job, config)
+      plans.push({ job, plan })
+      selectedFolder = plan.identity.folder
+    } catch (error) {
+      if (client.connectionError || client.usable === false) throw client.connectionError || error
+      failure = error
+      selectedFolder = undefined
+      break
+    }
+  }
+  for (const { job, plan } of plans) {
+    const error = await syncFolder(client, job, plan, config, selectedFolder)
+    if (plan.pending.length) selectedFolder = plan.identity.folder
+    failure ||= error
+  }
+  return failure
+}
 
 function failureCode(error) {
   if (error.code === 'SENT_FOLDER_UNAVAILABLE') return error.code
@@ -35,10 +64,7 @@ async function runJobs(runId, config, services) {
       client = (services.createClient || createClient)(config)
       await client.connect()
       const jobs = await SyncJob.find({ runId, status: 'running' }).sort({ folder: 1 })
-      for (const job of jobs) {
-        const error = await syncFolder(client, job, config)
-        failure ||= error
-      }
+      failure = await syncJobs(client, jobs, config)
     } catch (error) {
       failure = client?.connectionError || error
     } finally {
@@ -117,10 +143,16 @@ function syncController(config, services) {
     const runId = currentId || latest?.runId || null
     const jobs = runId ? await SyncJob.find({ runId }).lean() : []
     const status = ['running', 'paused', 'failed', 'completed'].find(s => jobs.some(j => j.status === s)) || 'idle'
-    const sum = key => jobs.reduce((total, job) => total + job[key], 0)
+    const sum = key => jobs.reduce((total, job) => total + (job[key] ?? 0), 0)
     const error = jobs.find(job => job.errorMessage)
+    const discovering = jobs.some(job => job.status === 'running' && job.newTotal == null)
     return { runId, status, total: sum('totalFound'), processed: sum('processedCount'),
-      failed: sum('failedCount'), ...(error && { errorMessage: error.errorMessage }) }
+      failed: sum('failedCount'), ...(discovering && { discovering }),
+      ...(jobs.some(job => job.newTotal != null) && {
+        newTotal: sum('newTotal'),
+        newProcessed: jobs.reduce((total, job) => total + successfulNewMails(job), 0)
+      }),
+      ...(error && { errorMessage: error.errorMessage }) }
   }
   async function exclusive(action) {
     if (busy) return { error: 'SYNC_RUNNING' }
@@ -146,6 +178,10 @@ async function paused(config) {
     run.total += job.totalFound
     run.processed += job.processedCount
     run.failed += job.failedCount
+    if (job.newTotal != null) {
+      run.newTotal = (run.newTotal ?? 0) + job.newTotal
+      run.newProcessed = (run.newProcessed ?? 0) + successfulNewMails(job)
+    }
     if (job.status === 'running') run.status = 'running'
     if (job.status === 'paused') run.errorMessage ||= job.errorMessage || ''
   }

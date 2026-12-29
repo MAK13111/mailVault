@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 
+import { browserHeaders } from './browser-headers.js'
+
 export async function checkStates(page, url) {
-  const headers = { 'Access-Control-Allow-Origin': '*' }
+  const headers = browserHeaders(url)
   let code = 'OFFLINE'
   await page.route('**/api/status', route => route.fulfill({
     status: 503, headers, json: { error: { code } },
@@ -24,6 +26,7 @@ export async function checkStates(page, url) {
   await page.setViewportSize({ width: 320, height: 800 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   await page.reload()
+  await page.getByRole('link', { name: 'Skip to content' }).waitFor({ state: 'attached' })
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main')

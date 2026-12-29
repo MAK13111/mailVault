@@ -1,10 +1,16 @@
-import { apiBase } from './connection.js'
+import { apiFetch } from './connection.js'
 
 export async function request(path, options) {
-  const response = await fetch(apiBase + path, { cache: 'no-store', ...options })
-  const data = await response.json()
-  if (!response.ok) throw Object.assign(new Error(data.error?.message || 'Request failed'), { code: data.error?.code })
-  return data
+  const response = await apiFetch(path, options)
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const fallback = response.status >= 500 ? 'Server temporarily unavailable.' : 'Request failed.'
+    throw Object.assign(new Error(data?.error?.message || fallback), {
+      code: data?.error?.code,
+      status: response.status,
+    })
+  }
+  return response.json()
 }
 
 export function status(file) {

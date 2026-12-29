@@ -7,10 +7,13 @@ import { Buffer } from 'node:buffer'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { Email, Attachment, SyncJob } from '../src/config/models.js'
+import { Email, Attachment, ExtractedContent, SyncJob } from '../src/config/models.js'
 import { syncController } from '../src/modules/sync/sync.service.js'
 import { prepareStorage, filePath } from '../src/modules/attachment/storage.service.js'
+import { createQueue } from '../src/modules/attachment/extraction-queue.service.js'
 import { setTimeout as wait } from 'node:timers/promises'
+import request from 'supertest'
+import { createApp } from './test-app.js'
 
 const { MongoMemoryServer } = mongoMemoryServer
 
@@ -59,10 +62,12 @@ test('sync stores unique files, retries partial downloads, repairs missing bytes
   }
   const queued = []
   const queue = { enqueue: id => queued.push(id) }
-  const sync = syncController({ mailUser: 'test@example.org', storagePath: root, queue }, {
+  const config = { mailUser: 'test@example.org', storagePath: root }
+  const services = {
     isReachable: async () => true, databaseAvailable: async () => true,
     verifyLogin: async () => 'connected', createClient: () => client, delay: async () => {}
-  })
+  }
+  const sync = syncController({ ...config, queue }, services)
   async function run(id) {
     const result = await sync.start({ dateFrom: null, dateTo: null }, id)
     assert.equal(result.status, 'running')
@@ -111,4 +116,30 @@ test('sync stores unique files, retries partial downloads, repairs missing bytes
   assert.equal((await run(paused.runId)).status, 'completed')
   assert.equal(await Email.countDocuments({ processingStatus: 'done' }), 3)
   assert.equal(await SyncJob.countDocuments({ status: 'running' }), 0)
+
+  const mail = await Email.findOne({ uid: 1 })
+  const target = await Attachment.findOne({ emailId: mail._id, partId: '1' })
+  await ExtractedContent.create({ fileId, method: 'ocr', ocrConfidence: 41, text: 'Old extraction' })
+  await Attachment.updateMany({ fileId }, { extractionStatus: 'extracted' })
+  await fs.unlink(file)
+  downloads.length = fetched.length = 0
+  const reextraction = createQueue(config, async () => ({
+    result: { text: 'Fresh extraction', charCount: 16, method: 'pdf_text' },
+  }))
+  const api = request(createApp('http://127.0.0.1:5173', { ...config, queue: reextraction }, services))
+  const result = await api.post('/api/emails/' + mail.id + '/attachments/sync').expect(202)
+  assert.equal(result.body.queued, 2)
+  assert.equal(result.body.failed, 0)
+  assert.equal(result.body.rejected, 1)
+  assert.ok(result.body.available.includes(target.id))
+  assert.deepEqual(fetched, [1])
+  assert.deepEqual(downloads, ['1.1'])
+  assert.deepEqual(await fs.readFile(file), pdf)
+  await reextraction.idle()
+  await reextraction.stop()
+  const detail = await api.get('/api/attachments/' + target.id).expect(200)
+  assert.equal(detail.body.text, 'Fresh extraction')
+  assert.equal(detail.body.extractionStatus, 'extracted')
+  assert.equal(detail.body.ocrConfidence, null)
+  await api.post('/api/emails/' + new mongoose.Types.ObjectId() + '/attachments/sync').expect(404)
 })

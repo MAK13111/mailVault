@@ -25,7 +25,7 @@ function syncHandlers(config, sync) {
   return {
     start: respond(req => sync.start(req.validated.body), 202),
     current: respond(sync.current, 200),
-    paused: async (_req, res) => res.json(await paused(config)),
+    paused: async (_req, res) => res.json(await (sync.paused ? sync.paused() : paused(config))),
     resume: respond(req => sync.start(null, req.validated.params.runId), 202),
   }
 }

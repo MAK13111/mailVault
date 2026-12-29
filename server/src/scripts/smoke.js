@@ -35,14 +35,32 @@ async function smoke() {
   const range = parseRange(dates)
   if (!range || process.argv[3] !== '--test-mailbox') throw new Error()
   const config = readConfig(process.env)
+  const email = process.env.SMOKE_APP_EMAIL
+  const password = process.env.SMOKE_APP_PASSWORD
+  if (!email || !password) throw new Error()
+  let sessionCookie
   async function request(route, body) {
+    const headers = { Origin: config.origin }
+    if (sessionCookie) headers.Cookie = sessionCookie
+    if (body) headers['Content-Type'] = 'application/json'
     const response = await fetch('http://127.0.0.1:' + config.port + '/api' + route, {
-      redirect: 'error', signal: AbortSignal.timeout(45000),
-      ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      headers, redirect: 'error', signal: AbortSignal.timeout(45000),
+      ...(body && { method: 'POST', body: JSON.stringify(body) })
     })
     assert.ok(response.ok)
     return response
   }
+  const login = await request('/auth/login', { email, password })
+  sessionCookie = login.headers.getSetCookie()[0]?.split(';', 1)[0]
+  assert.ok(sessionCookie)
+  try {
+    await checkMailbox(config, range, dates, request)
+  } finally {
+    await request('/auth/logout', {})
+  }
+}
+
+async function checkMailbox(config, range, dates, request) {
   const json = async (route, body) => (await request(route, body)).json()
   assert.equal((await json('/status')).connectionStatus, 'connected')
   const before = await flags(config, range)
@@ -59,7 +77,7 @@ async function smoke() {
   assert.equal(progress.failed, 0)
   assert.equal(progress.total, before.size)
   assert.deepEqual(await flags(config, range), before)
-  const mail = await json('/emails?from=' + day + '&to=' + day)
+  const mail = await json('/emails?from=' + dates.from + '&to=' + dates.to)
   assert.ok(mail.total >= before.size)
   const list = await json('/attachments')
   const item = list.items.find(row => row.downloadStatus === 'done' && inRange(new Date(row.receivedAt), range))

@@ -1,6 +1,6 @@
 import MailAccount from '../mailbox/mail-account.model.js'
 import AiRequest from '../brainer/ai-request.model.js'
-import { accountId } from '../mailbox/mailbox.service.js'
+import { archiveAccounts } from '../mailbox/mailbox.service.js'
 import { mailStats } from '../category/category.service.js'
 import { previousCalendarMonth } from '../../utils/dates.js'
 
@@ -20,8 +20,8 @@ function statusScope(config, now, run) {
 }
 
 async function aiStatus(config, statuses, now = config.now?.() ?? new Date(), run) {
-  const account = statuses ? null : await accountId(config)
-  if (run === undefined) run = await scoringRun(account)
+  const account = statuses ? null : await archiveAccounts(config)
+  if (run === undefined) run = config.archiveMailboxes ? null : await scoringRun(account)
   const rows = statuses ?? (await mailStats(account, null, statusScope(config, now, run))).statuses
   const progress = { pending: 0, done: 0, failed: 0 }
   for (const row of rows) if (Object.hasOwn(progress, row._id)) progress[row._id] = row.count

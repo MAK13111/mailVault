@@ -27,8 +27,10 @@ function samplePdf() {
   return pdf + 'trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n' + xref + '\n%%EOF\n'
 }
 
+import { browserHeaders } from './browser-headers.js'
+
 export async function attachments(page, url) {
-  const headers = { 'Access-Control-Allow-Origin': '*' }
+  const headers = browserHeaders(url)
   const files = Array.from({ length: 30 }, (_, i) => ({
     id: String(i), fileId: 'file_' + i, originalName: 'Report ' + i + '.pdf', extension: 'pdf',
     from: 'sender@example.org', receivedAt: '2026-01-01T18:35:00Z', downloadStatus: 'done',
@@ -37,9 +39,10 @@ export async function attachments(page, url) {
   }))
   Object.assign(files[26], { originalName: 'Letter.doc', extension: 'doc', ocrConfidence: 50 })
   Object.assign(files[27], { originalName: 'Memo.docx', extension: 'docx', extractionStatus: 'failed', extractionError: 'Reader failed', text: '', method: null })
-  Object.assign(files[28], { fileId: null, downloadStatus: 'failed', downloadError: 'Interrupted' })
+  Object.assign(files[28], { fileId: null, emailId: 'mail-28', downloadStatus: 'failed', downloadError: 'Interrupted' })
   Object.assign(files[29], { fileId: null, downloadStatus: 'rejected', downloadError: 'Too large' })
   let reads = 0
+  let repaired = false
   const retries = []
   let fail = true
   await page.route('**/api/attachments**', async route => {
@@ -59,12 +62,26 @@ export async function attachments(page, url) {
     if (id === '25' && reads++ === 0) {
       return route.fulfill({ headers, json: { ...files[25], extractionStatus: 'not_extracted', text: '', method: null } })
     }
+    if (id === '28' && repaired && files[28].extractionStatus === 'not_extracted') {
+      const pending = { ...files[28] }
+      Object.assign(files[28], { extractionStatus: 'extracted', text: 'Text extracted again' })
+      return route.fulfill({ headers, json: pending })
+    }
     const start = (Number(target.searchParams.get('page')) - 1) * 25
     return route.fulfill({ headers, json: id ? files[id] : { total: files.length, items: files.slice(start, start + 25) } })
   })
-  await page.route('**/api/files/*', route => route.fulfill({
-    headers, body: route.request().url().endsWith('_27') ? Buffer.from(word) : samplePdf(),
-  }))
+  await page.route('**/api/emails/mail-28', route => route.fulfill({ headers, json: { subject: 'Report mail' } }))
+  await page.route('**/api/emails/mail-28/attachments/sync', route => {
+    assert.equal(route.request().method(), 'POST')
+    repaired = true
+    Object.assign(files[28], { extractionStatus: 'not_extracted' })
+    return route.fulfill({ status: 202, headers, json: { available: ['28'], queued: 1, rejected: 0, failed: 0 } })
+  })
+  await page.route('**/api/files/*', route => {
+    const file = route.request().url()
+    if (file.endsWith('_28') && !repaired) return route.fulfill({ headers, status: 404 })
+    return route.fulfill({ headers, body: file.endsWith('_27') ? Buffer.from(word) : samplePdf() })
+  })
   await page.context().grantPermissions(['clipboard-read','clipboard-write'])
   await page.setViewportSize({ width: 1280, height: 1024 })
   await page.goto(url + 'attachments')
@@ -111,6 +128,16 @@ export async function attachments(page, url) {
   await choose(29)
   await page.getByText('Too large').waitFor()
   assert.equal(await page.getByRole('button', { name: /^Retry/ }).count(), 0)
+  Object.assign(files[28], { fileId: 'file_28', downloadStatus: 'done', extractionStatus: 'extracted', text: 'Old text' })
+  await choose(28)
+  await button('Retry preview').waitFor()
+  const currentPage = page.url()
+  await page.evaluate(() => { window.attachmentSyncMarker = true })
+  await button('Sync mail attachments').click()
+  await preview.waitFor()
+  await page.locator('pre').getByText('Text extracted again').waitFor({ timeout: 12000 })
+  assert.equal(page.url(), currentPage)
+  assert.ok(await page.evaluate(() => window.attachmentSyncMarker))
   await page.getByText('Back to attachments').click()
   await page.locator('tbody').waitFor()
   assert.equal(await page.locator('tbody tr').count(), 5)

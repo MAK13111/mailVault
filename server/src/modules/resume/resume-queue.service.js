@@ -12,16 +12,14 @@ import { fail } from '../../middlewares/api.js'
 import { accountId } from '../mailbox/mailbox.service.js'
 import { currentAndPreviousCalendarMonth, previousCalendarMonth } from '../../utils/dates.js'
 import { RESUME_VERSION } from '../brainer/prompts.js'
-import { isResume } from './resume-screen.js'
-import { attachmentsFinished } from './rules.js'
+import { isResume } from '../../utils/resume-screen.js'
+import { attachmentsFinished, readyMail } from './rules.js'
 import { writeManualCategory } from '../category/category.service.js'
 import { nameKey, profileFields } from './resume-profiles.service.js'
 import { reanalyzeDocuments } from './resume-reanalysis.service.js'
 
-const readyMail = { direction: 'received', $or: [
-  { processingStatus: 'done' }, { processingStatus: 'failed', failureStage: 'attachment' },
-] }
 const leaseMs = 20 * 60 * 1000
+const scoringWorkers = 3
 const globalHold = new Set(['DAILY_LIMIT', 'RATE_LIMITED', 'INVALID_API_KEY', 'NO_FREE_MODEL', 'AI_DISABLED'])
 const retryable = new Set([...globalHold, 'RETRY_LATER', 'PROVIDER_ERROR'])
 const scoringIdle = { $or: [{ resumeScoring: { $exists: false } }, { 'resumeScoring.completedAt': { $exists: true } }] }
@@ -47,14 +45,16 @@ async function saveProfiles(mail, fileId, people) {
   }
 }
 
+async function linkResume(mail, fileId) {
+  await Candidate.updateMany({ fileId, analysisVersion: RESUME_VERSION,
+    sourceKey: { $regex: '^' + mail.accountId + '@' } }, { $addToSet: { emailIds: mail._id } })
+  return { resume: true }
+}
+
 async function screenAttachment(mail, fileId, config) {
   const match = { accountId: mail.accountId, fileId }
   const saved = await ResumeDocument.findOne(match).lean()
-  if (saved?.status === 'done') {
-    await Candidate.updateMany({ fileId, analysisVersion: RESUME_VERSION,
-      sourceKey: { $regex: '^' + mail.accountId + '@' } }, { $addToSet: { emailIds: mail._id } })
-    return { resume: true }
-  }
+  if (saved?.status === 'done') return linkResume(mail, fileId)
   if (saved?.status === 'ignored') return {}
   if (saved?.status === 'failed') return { error: saved.error }
   const extracted = await ExtractedContent.findOne({ fileId }).select('text').lean()
@@ -91,14 +91,14 @@ async function screenAttachment(mail, fileId, config) {
   }
 }
 
-async function processResumeMail(mail, config) {
+async function processResumeMail(mail, screenFile) {
   const attachments = await Attachment.find({ emailId: mail._id }).select('fileId downloadStatus extractionStatus').lean()
   if (!attachmentsFinished(attachments)) return
   const files = [...new Set(attachments.filter(row => row.extractionStatus === 'extracted' && row.fileId).map(row => row.fileId))]
   const analyzedFiles = []
   let error
   for (const file of files) {
-    const result = await screenAttachment(mail, file, config)
+    const result = await screenFile(mail, file)
     if (result.resume) analyzedFiles.push(file)
     if (result.error && (!error || retryable.has(result.error))) error = result.error
     if (globalHold.has(result.error)) break
@@ -121,6 +121,39 @@ function createResumeQueue(config) {
   let running
   let timer
   let stopped = false
+
+  async function scoreMails(rows) {
+    const activeFiles = new Map()
+    let index = 0
+    let halted = false
+
+    async function screenFile(mail, fileId) {
+      const active = activeFiles.get(fileId)
+      if (active) {
+        const result = await active
+        return result.resume ? linkResume(mail, fileId) : result
+      }
+      const result = screenAttachment(mail, fileId, config)
+      activeFiles.set(fileId, result)
+      try { return await result } finally { activeFiles.delete(fileId) }
+    }
+
+    async function work() {
+      try {
+        while (!halted && !stopped && index < rows.length && !config.brainer.pauseReason?.()) {
+          if (globalHold.has(await processResumeMail(rows[index++], screenFile))) halted = true
+        }
+      } catch (error) {
+        halted = true
+        throw error
+      }
+    }
+
+    const workers = Array.from({ length: Math.min(scoringWorkers, rows.length) }, work)
+    const results = await Promise.allSettled(workers)
+    const failure = results.find(result => result.status === 'rejected')
+    if (failure) throw failure.reason
+  }
 
   function pendingMails(account, span) {
     return Email.aggregate([
@@ -153,10 +186,7 @@ function createResumeQueue(config) {
     const job = resumeScoring?.startedAt && !resumeScoring.completedAt ? resumeScoring : null
     const span = job ? { $gte: job.from, $lt: job.until } : previousCalendarMonth(now())
     if (config.brainer.pauseReason?.()) return
-    for (const row of await pendingMails(account, span)) {
-      if (stopped || config.brainer.pauseReason?.()) break
-      if (globalHold.has(await processResumeMail(row, config))) break
-    }
+    await scoreMails(await pendingMails(account, span))
     if (job && !stopped && !(await pendingMails(account, span).limit(1)).length) {
       await MailAccount.updateOne({ _id: account, 'resumeScoring.startedAt': job.startedAt },
         { $set: { 'resumeScoring.completedAt': now() } })

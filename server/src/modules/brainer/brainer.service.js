@@ -20,6 +20,7 @@ function readOutput(task, raw, input) {
 const refreshInterval = 6 * 60 * 60 * 1000
 const cooldown = 10 * 60 * 1000
 const spacing = 3000
+const maxConcurrentJobs = 3
 const day = 24 * 60 * 60 * 1000
 
 function utcDay(time) {
@@ -37,7 +38,11 @@ function createBrainer(config, {
   let timer
   let refreshing
   let paused = !config.aiEnabled ? 'AI_DISABLED' : config.openRouterApiKey ? 'NO_FREE_MODEL' : 'INVALID_API_KEY'
-  let serial = Promise.resolve()
+  const waiting = []
+  const inFlight = new Map()
+  let active = 0
+  let starts = Promise.resolve()
+  let ranking = Promise.resolve()
   let lastCall = -Infinity
   let dailyPauseUntil = 0
 
@@ -95,7 +100,7 @@ function createBrainer(config, {
     return dailyPauseUntil > now()
   }
 
-  async function reserve(request) {
+  async function reserve(model, request) {
     const latest = await requests.findOne({}).sort({ createdAt: -1 }).select('createdAt').lean()
     const remaining = Math.max(latest ? +latest.createdAt : -Infinity, lastCall) + spacing - now()
     if (remaining > 0) await wait(remaining)
@@ -109,18 +114,28 @@ function createBrainer(config, {
       throw failure('DAILY_LIMIT')
     }
     if (paused === 'INVALID_API_KEY') throw failure(paused)
-    return requests.create({ ...request, status: 'error', errorCode: 'INTERRUPTED',
+    if (!isFreeModel(model, now()) || (cooling.get(model.id) || 0) > now()) return null
+    return requests.create({ ...request, modelId: model.id, status: 'error', errorCode: 'INTERRUPTED',
       AI_LIMIT_EXCEED: used + 1 === config.aiDailyLimit, createdAt: requestedAt })
   }
 
   async function attempt(model, input, request, task) {
-    const log = await reserve({ ...request, modelId: model.id })
-    const before = lastCall = now()
+    // Keep quota reservations and request starts ordered while responses overlap.
+    const dispatched = starts.then(async () => {
+      const log = await reserve(model, request)
+      if (!log) return null
+      const before = lastCall = now()
+      return { log, before, completion: router.complete(model, task.prompt, input, before, 180000) }
+    })
+    starts = dispatched.then(() => {}, () => {})
+    const current = await dispatched
+    if (!current) return { skipped: true }
+    const { log, before, completion } = current
     let response
     let output
     let errorCode
     try {
-      response = await router.complete(model, task.prompt, input, now(), 180000)
+      response = await completion
       output = !response.truncated && readOutput(task, response.rawResponse, input)
       if (!output) errorCode = 'INVALID_OUTPUT'
     } catch (error) {
@@ -143,18 +158,9 @@ function createBrainer(config, {
     return { errorCode }
   }
 
-  async function analyze({ task, emailId, accountId, fileId, reanalysisId, context = {} }) {
-    if (!config.aiEnabled) throw failure('AI_DISABLED')
-    const base = tasks.get(task)
-    if (!base) throw failure('INVALID_TASK')
-    const spec = reanalysisId && task === 'analyze_resume_document'
-      ? { ...base, prompt: base.prompt + ' ' + REANALYSIS_GUIDANCE } : base
-    const input = spec.input(context)
-    const promptVersion = spec.version
-    const document = task === 'analyze_resume_document' ? { accountId, fileId } : {}
-    if (task === 'analyze_resume_document' && (!accountId || !fileId || !emailId)) throw failure('ATTACHMENT_REQUIRED')
+  async function analyze(request, spec, input) {
+    const { task, inputHash, promptVersion } = request
     if (await dailyLimitReached()) throw failure('DAILY_LIMIT')
-    const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document, reanalysisId })).digest('hex')
     const cached = await requests.findOne({ task, inputHash, promptVersion, status: 'success' }).lean()
     if (cached && (readOutput(spec, JSON.stringify(cached.output), input))) {
       return { output: cached.output, modelId: cached.modelId, requestId: String(cached._id) }
@@ -166,9 +172,11 @@ function createBrainer(config, {
     let invalid = 0
     let attemptNumber = 0
     for (const model of readyModels().slice(0, 3)) {
-      const result = await retry(() => attempt(model, input, {
-        task, emailId, ...document, inputHash, promptVersion, attempt: ++attemptNumber,
-      }, spec))
+      const result = await retry(() => attempt(model, input, { ...request, attempt: ++attemptNumber }, spec))
+      if (result.skipped) {
+        attemptNumber--
+        continue
+      }
       if (result.output) return result
       if (result.errorCode === 'INVALID_API_KEY') throw failure(result.errorCode)
       if (result.errorCode === 'INVALID_OUTPUT') invalid++
@@ -176,9 +184,39 @@ function createBrainer(config, {
     throw failure(invalid === 3 ? 'INVALID_OUTPUT' : pauseReason() || 'RETRY_LATER')
   }
 
+  async function withSlot(work) {
+    if (active === maxConcurrentJobs) await new Promise(resolve => waiting.push(resolve))
+    else active++
+    try {
+      return await work()
+    } finally {
+      const next = waiting.shift()
+      if (next) next()
+      else active--
+    }
+  }
+
+  async function runJob({ task, emailId, accountId, fileId, reanalysisId, context = {} }) {
+    if (!config.aiEnabled) throw failure('AI_DISABLED')
+    const base = tasks.get(task)
+    if (!base) throw failure('INVALID_TASK')
+    const spec = reanalysisId && task === 'analyze_resume_document'
+      ? { ...base, prompt: base.prompt + ' ' + REANALYSIS_GUIDANCE } : base
+    const input = spec.input(context)
+    const document = task === 'analyze_resume_document' ? { accountId, fileId } : {}
+    if (task === 'analyze_resume_document' && (!accountId || !fileId || !emailId)) throw failure('ATTACHMENT_REQUIRED')
+    const inputHash = createHash('sha256').update(JSON.stringify({ task, input, ...document, reanalysisId })).digest('hex')
+    if (inFlight.has(inputHash)) return inFlight.get(inputHash)
+    const request = { task, emailId, ...document, inputHash, promptVersion: spec.version }
+    const result = withSlot(() => analyze(request, spec, input))
+    inFlight.set(inputHash, result)
+    try { return await result } finally { inFlight.delete(inputHash) }
+  }
+
   function run(request) {
-    const result = serial.then(() => analyze(request))
-    serial = result.catch(() => {})
+    if (request.task !== 'rank_resumes') return runJob(request)
+    const result = ranking.then(() => runJob(request))
+    ranking = result.catch(() => {})
     return result
   }
 

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import { once } from 'node:events'
-import { createApp } from '../src/scripts/server.js'
+import { setTimeout as delay } from 'node:timers/promises'
+import { createApp } from './test-app.js'
 import mongoMemoryServer from 'mongodb-memory-server-core'
 import { Email, Attachment, ExtractedContent, MailAccount, Candidate, MailAnalysis, AiRequest, ResumeDocument } from '../src/config/models.js'
 import { createResumeQueue } from '../src/modules/resume/resume-queue.service.js'
@@ -11,7 +12,8 @@ import { resetLegacyAi } from '../src/modules/resume/reset-legacy-ai.service.js'
 import { pruneAiSchema } from '../src/modules/resume/prune-ai-schema.service.js'
 import { currentAndPreviousCalendarMonth, previousCalendarMonth } from '../src/utils/dates.js'
 import { resumePriority, refreshLowResumePriorities } from '../src/modules/candidate/candidate-priority.service.js'
-import { isResume } from '../src/modules/resume/resume-screen.js'
+import { isResume } from '../src/utils/resume-screen.js'
+import { backfillResumeEligibility } from '../src/modules/resume/resume-scoring.service.js'
 import { parseResume, parseRanking } from '../src/modules/brainer/resume-output.js'
 import { candidates, rankCandidates } from '../src/modules/candidate/candidate.service.js'
 import { analysisStats } from '../src/modules/dashboard/dashboard-analysis.service.js'
@@ -192,6 +194,14 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
   t.after(() => server.close())
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port + '/api'
+  await backfillResumeEligibility()
+  const countResumes = async () => {
+    const res = await fetch(base + '/ai/score-resumes')
+    assert.equal(res.status, 200)
+    const { total, scored, failed, pending } = await res.json()
+    return { total, scored, failed, pending }
+  }
+  assert.deepEqual(await countResumes(), { total: 2, scored: 1, failed: 0, pending: 1 })
   const response = await fetch(base + '/ai/score-resumes', { method: 'POST' })
   assert.equal(response.status, 202)
   const job = await response.json()
@@ -207,6 +217,7 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
   assert.deepEqual(dashboard.categoryCounts, { resume: 3, others: 1 })
   assert.equal(dashboard.ai.done, 4)
   assert.equal(dashboard.ai.pending, 0)
+  assert.deepEqual(await countResumes(), { total: 2, scored: 2, failed: 0, pending: 0 })
   assert.ok(dashboard.ai.scoreRun.completedAt)
   assert.equal(dashboard.byDepartment.reduce((sum, row) => sum + row.count, 0), 2)
   assert.equal((await MailAnalysis.findOne({ emailId: tooOld._id }).lean()), null)
@@ -240,4 +251,36 @@ test('screens attachments locally, deduplicates, keeps corrections and clears on
   assert.equal(updated.isViewed, true)
   assert.equal(await Candidate.countDocuments({ analysisVersion: RESUME_VERSION, departmentId: department._id }), 2)
   await queue.stop()
+
+  const first = await mail(6, '2025-12-22T15:00:00Z')
+  const second = await mail(7, '2025-12-23T15:00:00Z')
+  await Promise.all([part(first, 'file_parallel_a', '1'), part(second, 'file_parallel_b', '1'),
+    ExtractedContent.insertMany(['file_parallel_a', 'file_parallel_b'].map(fileId => ({ fileId, text: resume, method: 'pdf_text' })))])
+  const started = new Set()
+  const bothStarted = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const scoring = createResumeQueue({ ...config, brainer: {
+    async run({ fileId }) {
+      started.add(fileId)
+      if (started.size === 2) bothStarted.resolve()
+      await release.promise
+      return { output: { candidates: [person] }, requestId: new mongoose.Types.ObjectId() }
+    },
+  } })
+  const run = scoring.recover()
+  try {
+    await Promise.race([bothStarted.promise, delay(10000, undefined, { ref: false })])
+    assert.deepEqual(started, new Set(['file_parallel_a', 'file_parallel_b']))
+  } finally {
+    release.resolve()
+    await run
+    await scoring.stop()
+  }
+  assert.equal(await ResumeDocument.countDocuments({
+    fileId: { $in: [...started] }, status: 'done',
+  }), 2)
+  const failed = await mail(8, '2025-12-24T15:00:00Z')
+  await part(failed, 'file_failed', '1')
+  await ResumeDocument.create({ accountId: account._id, fileId: 'file_failed', status: 'failed' })
+  assert.deepEqual(await countResumes(), { total: 5, scored: 4, failed: 1, pending: 0 })
 })
